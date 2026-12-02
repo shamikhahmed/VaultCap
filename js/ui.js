@@ -205,7 +205,7 @@ const Dash={
     const familyMC = typeof Family !== 'undefined' ? Family.memberCount() : 0;
     const familyNW = typeof Family !== 'undefined' ? Family.totalNetWorthPKR() : 0;
     const familyWidget = familyMC > 0
-      ? '<div style="padding:0 16px;margin-top:14px"><div data-act="R.goto(\'family\')" style="background:linear-gradient(135deg,rgba(0,213,255,.08),rgba(0,213,255,.06));border:1px solid rgba(0,213,255,.2);border-radius:18px;padding:14px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:12px">' +
+      ? '<div style="padding:0 16px;margin-top:14px"><div data-act="R.goto(\'family\')" style="background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:14px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:12px">' +
         '<div class="vc-ix-65">' + _uiIcon('users', 24) + '</div>' +
         '<div class="vc-ix-5"><div class="vc-ix-25">Family Vault</div>' +
         '<div class="vc-ix-36">'+familyMC+' member'+(familyMC!==1?'s':'')+' · '+fmt(familyNW)+' combined</div></div>' +
@@ -404,6 +404,7 @@ const Dash={
     <div class="dash-vault-main">
     <div class="dash6">
     ${totalItems === 0 ? '' : heroCard}
+    <div id="dashInstallSlot" class="dash-install-slot" aria-live="polite"></div>
     ${totalItems === 0 ? '' : setupBanner}
     ${totalItems === 0 ? '' : moneySection}
     ${securitySection}
@@ -497,6 +498,7 @@ const Dash={
     </div>
   `;
     if (typeof VC !== 'undefined' && VC.refreshShellIcons) VC.refreshShellIcons();
+    if (typeof InstallPrompt !== 'undefined' && InstallPrompt.sync) InstallPrompt.sync();
   },
   donut(data,total){
     const r=30,cx=42,cy=42;let angle=-Math.PI/2;let paths='';

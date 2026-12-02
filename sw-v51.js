@@ -1,4 +1,4 @@
-const CACHE = 'vaultcap-v120';
+const CACHE = 'vaultcap-v121';
 // widget-data.json is local/gitignored — never precache it (addAll would fail install).
 const ASSETS = [
   './',

@@ -2,7 +2,9 @@ const Inv={
   render(){
     const f=S.invF;const q=(document.getElementById('invQ')?.value||'').toLowerCase();const sort=document.getElementById('invSort')?.value||'name';
     const chips=[['all','All','chart'],['Stocks','Stocks','chart'],['Mutual Funds','Funds','layers'],['Bonds','Bonds','ticket'],['Crypto','Crypto','target'],['Fixed Deposit','FD','bank'],['fav','Favorites','star']];
-    const ci=document.getElementById('invChips');if(ci)ci.innerHTML=chips.map(([v,l,ic])=>`<button type="button" class="chip${v===f?' on':''}" aria-pressed="${v===f}" data-act="S.invF='${v}';Inv.render()"><span class="chip-ic" aria-hidden="true">${VC.icon(ic,12)}</span>${l}</button>`).join('');
+    const ci=document.getElementById('invChips');
+    if (ci && typeof FilterChips !== 'undefined') FilterChips.render(ci, chips, f, 'investments', "S.invF='__V__';Inv.render()", 'Inv.render()');
+    else if (ci) ci.innerHTML = chips.map(([v,l,ic])=>`<button type="button" class="chip${v===f?' on':''}" aria-pressed="${v===f}" data-act="S.invF='${v}';Inv.render()"><span class="chip-ic" aria-hidden="true">${VC.icon(ic,12)}</span>${l}</button>`).join('');
     let data=S.investments.filter(i=>{if(f==='fav'&&!i.favorite)return false;if(!['all','fav'].includes(f)&&i.type!==f)return false;return !q||JSON.stringify(i).toLowerCase().includes(q);});
     if(typeof ContextSwitcher!=='undefined'&&ContextSwitcher.get()!=='ALL'){data=data.filter(i=>(i.country||'').toUpperCase()===ContextSwitcher.get());}
     if(sort==='name')data.sort((a,b)=>(a.investmentName||a.broker||'').localeCompare(b.investmentName||b.broker||''));

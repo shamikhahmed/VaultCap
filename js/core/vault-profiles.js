@@ -86,7 +86,7 @@ const VaultProfiles = {
       '</div>' +
       '<p class="demo-guide__foot">Leave anytime with <strong>Exit</strong> in the sample banner.</p>' +
       '</div>',
-      '<button type="button" class="btn btn-p btn-full" data-act="Modal.close()">Start exploring</button>'
+      '<button type="button" class="btn btn-p btn-full" data-act="Modal.close()">Explore sample vault</button>'
     );
     setTimeout(() => document.getElementById('demo-guide-title')?.focus({ preventScroll: true }), 50);
   },

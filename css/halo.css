@@ -243,6 +243,8 @@ body.light .overlay { background: rgb(0 0 0 / .22) !important; }
 .modal {
   background: var(--h-s1) !important; border: 1px solid var(--h-hair2) !important;
   border-radius: var(--h-r-sheet) !important; box-shadow: var(--h-shadow-2) !important;
+  max-height: calc(100vh - env(safe-area-inset-top, 0px) - 12px) !important;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px) !important;
 }
 .overlay.on .modal { animation: halo-sheet .5s var(--h-spring) both; }
 @keyframes halo-sheet { from { transform: translateY(24px) scale(.985); opacity: 0; } }
@@ -299,16 +301,44 @@ body.light .vault-splash { background: radial-gradient(60% 50% at 50% 42%, rgb(2
 .home-pill { background: var(--h-s1) !important; border: 1px solid var(--h-hair) !important; color: var(--h-text2) !important; border-radius: 999px !important; }
 
 /* ── 10. Lock + PIN ────────────────────────────────────────────────── */
-#pgLock { background: radial-gradient(70% 45% at 50% 18%, rgb(242 181 58 / .10), transparent 70%), var(--h-bg) !important; }
+#pgLock {
+  background: radial-gradient(70% 45% at 50% 18%, rgb(242 181 58 / .10), transparent 70%), var(--h-bg) !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  box-sizing: border-box;
+  justify-content: space-between !important;
+}
+#pgLock .lk-top, #pgLock .lk-mid { flex-shrink: 1; min-height: 0; }
+#pgLock .lk-bot { flex-shrink: 0; width: 100%; }
+#pgLock #lkClock { font-size: clamp(1.75rem, 7vw, 2.75rem) !important; letter-spacing: -.03em !important; line-height: 1 !important; }
+#pgLock #lkDate { font-size: clamp(0.75rem, 2.8vw, 0.9375rem) !important; margin-top: 4px !important; }
+#pgLock .lk-brand { margin-bottom: 6px !important; }
+#pgLock .lk-mark { width: clamp(44px, 12vw, 64px) !important; height: clamp(44px, 12vw, 64px) !important; }
+#pgLock .lk-mark .vc-mark { width: 100% !important; height: 100% !important; }
+#pgLock .lk-sub { margin-bottom: 8px !important; font-size: 0.875rem !important; }
+#pgLock .pin-dots { margin-bottom: 4px !important; gap: 10px !important; }
+#pgLock .keypad {
+  gap: clamp(4px, 1.4vw, 10px) !important;
+  max-width: min(284px, 92vw) !important;
+}
 .lk-brand-name { font-family: var(--h-display) !important; font-size: 1.375rem !important; font-weight: 700 !important; letter-spacing: -.02em !important; text-transform: none !important; color: var(--h-text) !important; }
 .lk-sub { color: var(--h-text2) !important; font-size: 1rem !important; }
 .lk-mark { background: none !important; border: 0 !important; box-shadow: none !important; }
 .pd { width: 13px !important; height: 13px !important; border: 1.5px solid var(--h-text3) !important; background: transparent !important; transition: background .2s ease, transform .3s var(--h-pop), border-color .2s ease !important; }
 .pd.on { background: var(--h-text) !important; border-color: var(--h-text) !important; transform: scale(1.08); }
 .key {
-  width: 78px !important; height: 78px !important; border-radius: 50% !important;
+  width: 100% !important;
+  aspect-ratio: 1 !important;
+  height: auto !important;
+  min-height: 44px !important;
+  max-height: min(78px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 228px) / 5.2)) !important;
+  border-radius: 50% !important;
   background: var(--h-s2) !important; border: 0 !important; box-shadow: none !important;
-  font-family: var(--h-display) !important; font-size: 2rem !important; font-weight: 400 !important; color: var(--h-text) !important;
+  font-family: var(--h-display) !important;
+  font-size: clamp(1.125rem, 4.8vw, 2rem) !important;
+  font-weight: 400 !important; color: var(--h-text) !important;
   transition: background .12s ease, transform .2s var(--h-pop) !important;
 }
 .key:active, .key.pressed { background: var(--h-s3) !important; transform: scale(.94); }
@@ -352,6 +382,15 @@ body.light .cmd-bg { background: rgb(0 0 0 / .16) !important; }
   padding: 18px 20px !important; color: var(--h-text) !important; box-shadow: none !important; border-radius: 0 !important;
 }
 .cmd-in::placeholder { color: var(--h-text3) !important; }
+.inp::placeholder { color: var(--h-text3) !important; opacity: 1 !important; }
+.vc-backup-gate-label { color: var(--h-gold-text) !important; }
+.entry-sub, .vc-ix-3, .csec-h, .fl { color: var(--h-text2) !important; }
+body.light .entry-sub, body.light .vc-ix-3 { color: var(--h-text2) !important; }
+.btn-p:active { transform: scale(0.97); }
+.icb.fav:active { transform: scale(0.94); }
+@media (prefers-reduced-motion: reduce) {
+  .btn-p:active, .icb.fav:active { transform: none !important; }
+}
 .ci-cat { font-size: .75rem !important; font-weight: 600 !important; letter-spacing: .01em !important; text-transform: none !important; color: var(--h-text3) !important; padding: 12px 20px 4px !important; }
 .ci { border-radius: 10px !important; margin: 0 8px !important; padding: 9px 12px !important; transition: background .12s ease; }
 .ci:hover, .ci.hi, .ci.sel, body.light .ci:hover, body.light .ci.sel { background: var(--h-gold-soft) !important; color: var(--h-text) !important; }
@@ -497,11 +536,11 @@ label:has(> input[type="checkbox"]:not(.tog input)), label:has(> input[type="rad
     margin: -6px -6px -8px 0 !important; padding: 0 !important; opacity: 1 !important;
   }
   .entry-acts .icb {
-    width: 40px !important; min-width: 40px !important; height: 36px !important; min-height: 36px !important;
+    width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important;
     border-radius: 10px !important; background: transparent !important; border: 0 !important;
     color: var(--h-text3) !important; position: relative;
   }
-  .entry-acts .icb::after { content: ''; position: absolute; inset: -4px -2px; } /* 44pt hit area */
+  .entry-acts .icb::after { content: ''; position: absolute; inset: -8px -6px; } /* 44px hit area */
   .entry-acts .icb:active { background: var(--h-s2) !important; color: var(--h-text) !important; }
   .entry-acts .icb.fav.on { color: var(--h-gold, #f2b53a) !important; }
   .entry-name, .entry-sub { white-space: normal !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

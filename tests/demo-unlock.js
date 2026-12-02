@@ -264,7 +264,7 @@ async function unlockDemoVault(page) {
     await enterPin(page, DEMO_PIN);
   }
 
-  const startExploring = page.getByRole('button', { name: /Start exploring/i });
+  const startExploring = page.getByRole('button', { name: /Explore sample vault/i });
   if (await startExploring.isVisible().catch(() => false)) {
     await startExploring.click();
   }

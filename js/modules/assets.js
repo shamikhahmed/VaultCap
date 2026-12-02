@@ -56,7 +56,8 @@ const Assets = {
       ['loan','Loans','banknote'],['other','Other','package']
     ];
     const ci = document.getElementById('aChips');
-    if (ci) ci.innerHTML = chips.map(([v,l,ic]) => `<div class="chip${v===f?' on':''}" data-act="S.aF='${v}';Assets.render()"><span class="chip-ic">${VC.icon(ic, 12)}</span>${l}</div>`).join('');
+    if (ci && typeof FilterChips !== 'undefined') FilterChips.render(ci, chips, f, 'assets', "S.aF='__V__';Assets.render()", 'Assets.render()');
+    else if (ci) ci.innerHTML = chips.map(([v,l,ic]) => `<div class="chip${v===f?' on':''}" data-act="S.aF='${v}';Assets.render()"><span class="chip-ic">${VC.icon(ic, 12)}</span>${l}</div>`).join('');
     let smEl = document.getElementById('aSummary');
     if (!smEl && ci && ci.parentElement) {
       smEl = document.createElement('div');

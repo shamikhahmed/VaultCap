@@ -170,12 +170,33 @@ body.app-blur #pgProfilePicker {
 @media (prefers-reduced-motion: reduce) {
   .vc-install-banner { animation: none; }
 }
+.vc-install-banner--inflow {
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 12px 16px 0;
+  z-index: 2;
+  animation: none;
+}
+.dash-install-slot:empty { display: none; }
+body.vc-install-active .page.on > .pb {
+  padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px) + 88px);
+}
+#pgLock ~ #vaultInstallBanner,
+#pgHome ~ #vaultInstallBanner,
+#pgOnboard ~ #vaultInstallBanner { display: none !important; }
+
 @media (min-width: 700px) {
   .vc-install-banner {
     bottom: 24px;
     left: auto;
     right: 24px;
     width: min(380px, calc(100vw - 48px));
+  }
+  .vc-install-banner--inflow {
+    margin: 16px 0 0;
+    width: 100%;
   }
 }
 

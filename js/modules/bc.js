@@ -109,7 +109,7 @@ const BCModule = {
         '</div>'
       ) : '') +
 
-      '<button type="button" class="btn btn-p vc-ix-16" data-act="BCModule.openAdd()">+ Join / start a ' + escHtml(BCModule._n()) + '</button>' +
+      '<button type="button" class="btn btn-g vc-ix-16" data-act="BCModule.openAdd()">+ Join / start a ' + escHtml(BCModule._n()) + '</button>' +
 
       (bcs.length === 0 ?
         '<div class="empty-ios"><div class="ei-ic">' + VC.icon('handshake', 32) + '</div><div class="ei-title">No savings circles yet</div><div class="ei-sub">Track any rotating savings group — BC, chit fund, tontine, tanda, susu, stokvel, chama, arisan, paluwagan, hui, kye, jam\'iya, pardner — in any currency.</div></div>'

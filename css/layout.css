@@ -236,7 +236,7 @@ html, body {
 }
 /* + room for the floating + button (56pt + gap) so it never covers the last row's actions */
 body:not(.hide-btabs) .page.on > .pb {
-  padding-bottom: calc(var(--tabh) + 84px);
+  padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px) + 16px);
 }
 body.hide-btabs .page.on > .pb {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
@@ -338,9 +338,10 @@ body.hide-btabs var(--vc-hex-fab) { display: none; }
       calc(env(safe-area-inset-bottom, 0px) + 8px),
       calc(var(--cap-safe-b, 0px) + 8px)
     );
-  /* Scroll instead of clipping when keypad + Switch Vault row exceed short viewports (Duo open, iPad landscape) */
-  overflow-x: hidden;
-  overflow-y: auto;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
 }
 /* lock section layout */
 .lk-top, .lk-mid, .lk-bot {

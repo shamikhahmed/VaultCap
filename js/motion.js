@@ -236,10 +236,17 @@
   });
 
   /* ── Native haptic tick on tab + chip changes (iOS app only) ───────── */
+  function hapticTick() {
+    try {
+      if (navigator.vibrate) navigator.vibrate(8);
+      if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && typeof Haptic !== 'undefined') Haptic.tap();
+    } catch (err) {}
+  }
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('.ti, .chip, [role="tab"], .ob-cty, .home-mod-tile, .vc-sheet-tile');
+    var t = e.target.closest && e.target.closest('.ti, .chip, [role="tab"], .ob-cty, .home-mod-tile, .vc-sheet-tile, .btn-p, .icb.fav');
     if (!t) return;
-    try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && typeof Haptic !== 'undefined') Haptic.tap(); } catch (err) {}
+    if (t.matches('.btn-p, .icb.fav') || t.closest('.btn-p, .icb.fav')) hapticTick();
+    else try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && typeof Haptic !== 'undefined') Haptic.tap(); } catch (err) {}
   }, { passive: true, capture: true });
 
   function animate(page, pass) {
