@@ -19,6 +19,7 @@
   "js/core/confirm-dialog.js",
   "js/core/scroll-lock.js",
   "js/core/focus-trap.js",
+  "js/core/sheet-keyboard.js",
   "js/core/modal.js",
   "js/core/vault-utils.js",
   "js/core/workspace-security.js",

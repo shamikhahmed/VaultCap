@@ -197,15 +197,28 @@ const InstallPrompt = (function () {
     return false;
   }
 
+  function _blockedSurface() {
+    const lk = document.getElementById('pgLock');
+    if (lk && lk.style.display !== 'none') return true;
+    const home = document.getElementById('pgHome');
+    if (home && home.style.display !== 'none') return true;
+    const ob = document.getElementById('pgOnboard');
+    if (ob && ob.style.display !== 'none') return true;
+    if (document.querySelector('#overlay.on, .vc-sheet-overlay, .vc-more-overlay, .vc-dialog-backdrop')) return true;
+    return false;
+  }
+
   function _showBanner() {
     if (_shown || document.getElementById('vaultInstallBanner')) return;
     if (localStorage.getItem('vo_install_dismissed') === '1') return;
     if (_isInstalled()) return;
+    if (_blockedSurface()) return;
 
     _shown = true;
     const b = document.createElement('div');
     b.id = 'vaultInstallBanner';
-    b.className = 'vc-install-banner';
+    const onDash = typeof S !== 'undefined' && S.currentPage === 'dashboard' && document.getElementById('dashInstallSlot');
+    b.className = 'vc-install-banner' + (onDash ? ' vc-install-banner--inflow' : '');
     b.setAttribute('role', 'region');
     b.setAttribute('aria-label', 'Install VaultCap');
 
@@ -222,7 +235,9 @@ const InstallPrompt = (function () {
       '</button>' +
       '<button type="button" class="vc-install-banner__close" id="vaultInstallClose" aria-label="Dismiss install prompt">×</button>';
 
-    document.body.appendChild(b);
+    const mount = onDash ? document.getElementById('dashInstallSlot') : document.body;
+    mount.appendChild(b);
+    document.body.classList.toggle('vc-install-active', !onDash);
 
     const btn = document.getElementById('vaultInstallBtn');
     const close = document.getElementById('vaultInstallClose');
@@ -283,6 +298,16 @@ const InstallPrompt = (function () {
       _shown = false;
       const b = document.getElementById('vaultInstallBanner');
       if (b) b.remove();
+      document.body.classList.remove('vc-install-active');
+    },
+    sync: function () {
+      if (_blockedSurface()) {
+        const b = document.getElementById('vaultInstallBanner');
+        if (b) { b.remove(); _shown = false; document.body.classList.remove('vc-install-active'); }
+        return;
+      }
+      if (localStorage.getItem('vo_install_dismissed') === '1' || _isInstalled()) return;
+      if (!document.getElementById('vaultInstallBanner') && !_shown) _showBanner();
     },
     /** Test / demo helper */
     _forceShow: function () {
