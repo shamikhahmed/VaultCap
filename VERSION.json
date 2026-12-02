@@ -1,7 +1,7 @@
 {
   "app": "VaultCap",
   "version": "5.4.3",
-  "swCache": "vaultcap-v120",
-  "updated": "2026-11-26",
-  "notes": "Lock screen keyboard no longer steals digits from open sheets, e.g. Forgot PIN recovery (vaultcap-v120)"
+  "swCache": "vaultcap-v121",
+  "updated": "2026-12-02",
+  "notes": "iPhone fit (lock keypad, install banner, sheet keyboard) + design-rules pass (vaultcap-v121)"
 }

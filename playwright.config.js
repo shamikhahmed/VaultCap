@@ -36,13 +36,18 @@ module.exports = defineConfig({
             ],
           }
         : {
-            testIgnore: [/webkit-safari\.spec\.js/],
+            testIgnore: [/webkit-safari\.spec\.js/, /iphone-fit\.spec\.js/],
           }),
     },
     {
       name: 'webkit-iphone',
       testMatch: /webkit-safari\.spec\.js/,
       use: { ...devices['iPhone 14'] },
+    },
+    {
+      name: 'webkit-fit',
+      testMatch: /iphone-fit\.spec\.js/,
+      use: { browserName: 'webkit', ...devices['iPhone 15 Pro'], hasTouch: true },
     },
   ],
   webServer: {
