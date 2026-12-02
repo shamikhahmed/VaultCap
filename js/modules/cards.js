@@ -28,7 +28,10 @@ const Cards={
     const _held=new Set((S.cards||[]).map(c=>c.network));
     const _chips=chips.filter(([v])=>!_nets[v]||_held.has(_nets[v])||v===f);
     const ci=document.getElementById('cChips');
-    if(ci)ci.innerHTML=_chips.map(([v,l])=>`<button type="button" class="chip${v===f?' on':''}" aria-pressed="${v===f}" data-act="S.cF='${v}';Cards.render()">${l}</button>`).join('');
+    if (ci && typeof FilterChips !== 'undefined') {
+      const chipRows = _chips.map(([v, l]) => [v, l, '']);
+      FilterChips.render(ci, chipRows, f, 'cards', "S.cF='__V__';Cards.render()", 'Cards.render()');
+    } else if (ci) ci.innerHTML = _chips.map(([v,l])=>`<button type="button" class="chip${v===f?' on':''}" aria-pressed="${v===f}" data-act="S.cF='${v}';Cards.render()">${l}</button>`).join('');
     const we=document.getElementById('cWallet');
     const wc=S.cards.filter(c=>S.wallet.includes(c.id));
     if(we)we.innerHTML=wc.length>0?`<div class="widget"><div class="wh"><span class="chip-ic">${VC.icon('wallet',14)}</span>Carrying Today<button type="button" class="btn btn-g btn-sm wh-act" data-act="Dash.editWallet()">Edit</button></div><div class="wallet-row" tabindex="0" aria-label="Cards carrying today">${wc.map(c=>Dash.miniCard(c,114)).join('')}</div></div>`:'';

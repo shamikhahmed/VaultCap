@@ -78,7 +78,7 @@ const BondsModule = {
         '</div>'
       ) : '') +
 
-      '<button type="button" class="btn btn-p vc-ix-16" data-act="BondsModule.openAdd()">+ Add Bond / Security</button>' +
+      '<button type="button" class="btn btn-g vc-ix-16" data-act="BondsModule.openAdd()">+ Add Bond / Security</button>' +
       '<button type="button" class="btn btn-g vc-ix-16" data-act="BondsModule.openBulkImport()">Bulk Import Bond Numbers</button>' +
 
       (bonds.length === 0 ?

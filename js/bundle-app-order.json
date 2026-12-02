@@ -25,6 +25,7 @@
   "js/core/combo-picker.js",
   "js/core/emergency.js",
   "js/core/ios-interactions.js",
+  "js/core/filter-chips.js",
   "js/core/ui-kit.js",
   "js/core/nav-ui.js",
   "js/core/smart-actions.js",
