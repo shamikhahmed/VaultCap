@@ -1,7 +1,7 @@
 {
   "app": "VaultCap",
   "version": "5.4.3",
-  "swCache": "vaultcap-v119",
+  "swCache": "vaultcap-v120",
   "updated": "2026-11-26",
-  "notes": "Gold style for remaining blue primary buttons; sheets focus the sheet, not Cancel (vaultcap-v119)"
+  "notes": "Lock screen keyboard no longer steals digits from open sheets, e.g. Forgot PIN recovery (vaultcap-v120)"
 }

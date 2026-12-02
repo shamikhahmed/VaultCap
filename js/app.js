@@ -112,6 +112,11 @@ async function App() {
     if (S.unlocked) return;
     const lk = document.getElementById('pgLock');
     if (!lk || lk.style.display === 'none') return;
+    // A sheet/dialog over the lock screen (e.g. Forgot PIN recovery) owns the keyboard,
+    // and so does any field the user is typing in.
+    if (document.querySelector('.overlay.on, dialog[open]')) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     if (e.key >= '0' && e.key <= '9') { e.preventDefault(); PIN.in(e.key); }
     else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); PIN.del(); }
     else if (e.key === 'Enter') { e.preventDefault(); }
