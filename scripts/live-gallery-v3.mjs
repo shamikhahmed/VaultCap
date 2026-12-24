@@ -84,6 +84,8 @@ function pngToWebp(pngPath, webpPath) {
 }
 
 async function fastUnlock(page) {
+  // The sample vault is encrypted and stored first. Saving before that is done shows a false "save failed" message.
+  await page.waitForFunction(() => localStorage.getItem('vo_demo_seeded') === '1', null, { timeout: 60000 }).catch(() => {});
   await page.waitForFunction(
     () => typeof loadDemoProfile === 'function' && typeof R !== 'undefined',
     null,

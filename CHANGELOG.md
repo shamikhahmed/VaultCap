@@ -1,3 +1,7 @@
+## [5.5.2] — 2026-12-24 · One object per app
+
+- Light theme: the safe dial now stands on a light page. Before, the net worth and your name were dark text on a dark picture.
+
 ## [5.5.1] — 2026-12-24 · One object per app
 
 - Income tax tables moved to the year in force now for 13 countries, checked against tax offices and PwC on 24 December 2026.

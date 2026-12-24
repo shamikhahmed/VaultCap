@@ -1,16 +1,19 @@
-# VaultCap — everything you own, encrypted on your device
+<!-- capricorn:top (written by capricorn-lab/scripts/sync-docs.mjs) -->
+# VaultCap
 
-**Version:** 5.5.1
-[![Live App](https://img.shields.io/badge/Live%20App-VaultCap-d4a017?style=for-the-badge&labelColor=121a2a)](https://shamikhahmed.github.io/VaultCap)
-[![PWA](https://img.shields.io/badge/PWA-Offline%20First-orange?style=for-the-badge)](https://shamikhahmed.github.io/VaultCap)
-[![License](https://img.shields.io/badge/License-Source%20Available-green?style=for-the-badge)](./LICENSE)
+**Everything you own, locked in your phone.** Everything you own, encrypted on your device.
 
-> **Your entire financial and personal life. Encrypted. Offline. Always with you.**
+![A steel and brass safe dial](assets/pitch/object.webp)
 
-VaultCap by Capricorn Systems is a zero-knowledge personal vault built as a PWA. No accounts. No subscriptions. Network features (imports) are opt-in and off by default. All data stays on your device, encrypted with AES-256-GCM.
+**Version:** 5.5.2 · [Open VaultCap](https://shamikhahmed.github.io/VaultCap/) · [Presentation](https://shamikhahmed.github.io/VaultCap/pitch.html) · [Example days](https://shamikhahmed.github.io/apps/vaultcap/)
 
----
+<p><img src="assets/pitch/1.webp" alt="One honest total." width="200"> <img src="assets/pitch/2.webp" alt="One honest total." width="200"> <img src="assets/pitch/3.webp" alt="Papers that warn you first." width="200"> <img src="assets/pitch/4.webp" alt="Papers that warn you first." width="200"></p>
 
+Pictures show made-up sample data.
+
+Your vault is encrypted on this device with your PIN. If you forget it, your data can't be recovered — keep an export somewhere safe.
+
+<!-- /capricorn:top -->
 
 ## Example stories
 
@@ -104,7 +107,7 @@ VaultCap/
 └── sw-v51.js               # Service worker (offline PWA · vaultcap-v113)
 ```
 
-**Stack:** Vanilla JS · Web Crypto API · IndexedDB · Tesseract.js · **100% free · v5.5.1** · no account
+**Stack:** Vanilla JS · Web Crypto API · IndexedDB · Tesseract.js · **100% free · v5.5.2** · no account
 
 **Motion:** Cap kit `--cap-dur-*` / `--cap-ease*` (splash, Halo, page entrances). Respects `prefers-reduced-motion`. No pin-scrub in the product UI.
 

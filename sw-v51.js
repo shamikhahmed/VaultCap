@@ -1,4 +1,4 @@
-const CACHE = 'vaultcap-v123';
+const CACHE = 'vaultcap-v124';
 // widget-data.json is local/gitignored — never precache it (addAll would fail install).
 const ASSETS = [
   './',
@@ -27,6 +27,7 @@ const ASSETS = [
   './css/cap-poster.css',
   './assets/welcome.webp',
   './assets/scene.webp',
+  './assets/scene-light.webp',
   './css/design/tokens.css',
   './css/design/system.css',
   './css/design/vaultcap.css',

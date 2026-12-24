@@ -43,7 +43,8 @@ body:has(.cap-poster--under) .fab-premium{display:none}
 .dash6-hero{position:relative;isolation:isolate;box-sizing:border-box;min-height:330px}
 .dash6-hero::before{content:"";position:absolute;z-index:-1;inset:-150px -0px 0;background:url(../assets/scene.webp) 100% 50%/cover no-repeat;pointer-events:none;-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
 @media (min-width:900px){.dash6-hero::before{left:auto;width:min(720px,70%);-webkit-mask:linear-gradient(#000 62%,transparent),linear-gradient(90deg,transparent,#000 38%,#000 84%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 62%,transparent),linear-gradient(90deg,transparent,#000 38%,#000 84%,transparent);mask-composite:intersect}}
-body.light .dash6-hero::before{filter:brightness(.46) saturate(.95)}
+/* Light theme: the same object on a see-through ground, so it stands on the page itself */
+body.light .dash6-hero::before{background-image:url(../assets/scene-light.webp)}
 
 #pg-dashboard .alive-aurora{display:none}
 #pg-dashboard>.ph{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;z-index:3}
@@ -62,3 +63,4 @@ body.light .dash6-hero::before{filter:brightness(.46) saturate(.95)}
 #pg-zakat-body>.vc-ix-59>div:first-child{background:var(--surface,#101114)!important;border-color:var(--border)!important}
 .btn-p,.btn.btn-p,.vc-ix-29,#homeOpenBtn{background:#f0b43c!important;box-shadow:none!important}
 .page .pb>div[style*="padding:16px 16px"]{padding-inline:0!important}
+@media (max-width:899px){body.light .dash6-hero::before{transform:translate(74px,-34px) scale(.88);-webkit-mask:linear-gradient(#000 62%,transparent),linear-gradient(90deg,transparent,#000 34%);-webkit-mask-composite:source-in;mask:linear-gradient(#000 62%,transparent),linear-gradient(90deg,transparent,#000 34%);mask-composite:intersect}}
