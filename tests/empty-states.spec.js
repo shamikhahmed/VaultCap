@@ -13,6 +13,8 @@ test.describe('Empty vault states', () => {
   test('every module page has empty UI without NaN/undefined', async ({ page }) => {
     await page.goto('./index.html');
     await page.waitForFunction(() => typeof Store !== 'undefined' && typeof R !== 'undefined', null, { timeout: 45000 });
+    // Let the app finish starting. Unlocking before that is undone when the welcome screen arrives.
+    await expect(page.getByRole('button', { name: 'Create my vault' })).toBeVisible({ timeout: 15000 });
 
     await page.evaluate(() => {
       const empty = [];
