@@ -182,7 +182,7 @@ const Tax = {
       filings: {
         individual: {
           name:'Individual',
-          year:'2024',
+          year:'2026',
           note:'UAE has zero personal income tax. Individuals pay no tax on salary, investments or capital gains.',
           slabs:[{label:'No Income Tax',min:0,max:Infinity,rate:0}],
           ni:[], extras:[]

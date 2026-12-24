@@ -1,6 +1,6 @@
 # VaultCap — everything you own, encrypted on your device
 
-**Version:** 5.5.0
+**Version:** 5.5.1
 [![Live App](https://img.shields.io/badge/Live%20App-VaultCap-d4a017?style=for-the-badge&labelColor=121a2a)](https://shamikhahmed.github.io/VaultCap)
 [![PWA](https://img.shields.io/badge/PWA-Offline%20First-orange?style=for-the-badge)](https://shamikhahmed.github.io/VaultCap)
 [![License](https://img.shields.io/badge/License-Source%20Available-green?style=for-the-badge)](./LICENSE)
@@ -104,7 +104,7 @@ VaultCap/
 └── sw-v51.js               # Service worker (offline PWA · vaultcap-v113)
 ```
 
-**Stack:** Vanilla JS · Web Crypto API · IndexedDB · Tesseract.js · **100% free · v5.5.0** · no account
+**Stack:** Vanilla JS · Web Crypto API · IndexedDB · Tesseract.js · **100% free · v5.5.1** · no account
 
 **Motion:** Cap kit `--cap-dur-*` / `--cap-ease*` (splash, Halo, page entrances). Respects `prefers-reduced-motion`. No pin-scrub in the product UI.
 

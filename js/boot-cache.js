@@ -1,7 +1,7 @@
 'use strict';
 /* Cache-bust + demo/skip-splash flags before first paint (CSP-safe, no inline). */
 (function () {
-  var BUILD = '5.5.0';
+  var BUILD = '5.5.1';
   try {
     window.VER = BUILD;
     window.APP_VERSION = BUILD;

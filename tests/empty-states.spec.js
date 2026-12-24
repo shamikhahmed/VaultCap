@@ -40,6 +40,8 @@ test.describe('Empty vault states', () => {
 
     for (const pg of MODULE_PAGES) {
       await page.evaluate((p) => { try { R.goto(p); } catch (e) {} }, pg);
+      // The first page also loads the lazy app bundle, so wait for the screen itself, not a fixed time.
+      await page.waitForFunction(() => !!document.querySelector('.empty-ios, .empty, .ei-title, [class*="empty"]'), null, { timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(250);
       const check = await page.evaluate(() => {
         const text = document.body.innerText || '';

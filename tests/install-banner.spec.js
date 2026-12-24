@@ -67,7 +67,7 @@ test.describe('VaultCap install banner — SW HTML poison guard', () => {
     const regResult = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return { ok: false, reason: 'unsupported' };
       try {
-        const ver = window.VER || '5.5.0';
+        const ver = window.VER || '5.5.1';
         await navigator.serviceWorker.register('./sw-v51.js?v=' + ver);
         return { ok: true };
       } catch (e) {

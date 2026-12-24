@@ -1,3 +1,9 @@
+## [5.5.1] — 2026-12-24 · One object per app
+
+- Income tax tables moved to the year in force now for 13 countries, checked against tax offices and PwC on 24 December 2026.
+- Corrected: Spain's personal minimum now comes off the tax, Brazil's new no-tax limit and reduction are included, Bangladesh and Turkey used old bands.
+- Tiles on the Wealth and Identity pages line up with the page title.
+
 ## [5.5.0] — 2026-12-24 · One object per app
 
 - Tax rates updated: Pakistan salaried 2026-27, non-salaried slabs, surcharge, and export of services; UK Class 4 National Insurance, dividend rates, stamp duty, and the allowance that shrinks above £100,000.

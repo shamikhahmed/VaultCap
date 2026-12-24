@@ -33,7 +33,7 @@
   if ('serviceWorker' in navigator) {
     var bump = (typeof window !== 'undefined' && window.__VC_CACHE_BUMP__) || Promise.resolve();
     Promise.resolve(bump).then(function () {
-      return navigator.serviceWorker.register('sw-v51.js?v=5.5.0');
+      return navigator.serviceWorker.register('sw-v51.js?v=5.5.1');
     }).catch(function () {});
   }
 

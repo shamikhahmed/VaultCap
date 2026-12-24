@@ -20,7 +20,7 @@ test.describe('Worldwide — tax', () => {
     await go(page, 'tax');
     await page.waitForFunction(() => typeof computePresetTax === 'function', null, { timeout: 10000 });
     const r = await page.evaluate(() => ({
-      // US single, $100,000: taxable 84,250 → 1192.50 + 4386 + 7870.50 = 13,449
+      // US single, $100,000: 2026: taxable 83,900 → 1,240 + 4,560 + 7,370 = 13,170
       us: computePresetTax(TAX_PRESETS.US, 100000).total,
       // India ₹12.75 L salary → taxable 12 L → rebate wipes tax
       inZero: computePresetTax(TAX_PRESETS.IN, 1275000).total,
@@ -28,12 +28,17 @@ test.describe('Worldwide — tax', () => {
       ke: computePresetTax(TAX_PRESETS.KE, 600000).total,
       // South Africa below threshold → 0
       za: computePresetTax(TAX_PRESETS.ZA, 90000).total,
+      // Brazil 2026: nothing up to R$60,000 and no jump at either end of the reduction
+      br: [60000, 60001, 88199, 88201].map(i => computePresetTax(TAX_PRESETS.BR, i).total),
       count: Object.keys(TAX_PRESETS).length,
     }));
-    expect(Math.round(r.us)).toBe(13449);
+    expect(Math.round(r.us)).toBe(13170);
     expect(r.inZero).toBe(0);
     expect(r.ke).toBeGreaterThan(0);
     expect(r.za).toBe(0);
+    expect(r.br[0]).toBe(0);
+    expect(r.br[1]).toBeLessThan(2);
+    expect(r.br[3] - r.br[2]).toBeLessThan(2);
     expect(r.count).toBeGreaterThanOrEqual(20);
   });
 

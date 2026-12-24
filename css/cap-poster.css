@@ -52,7 +52,7 @@ body.light .dash6-hero::before{filter:brightness(.46) saturate(.95)}
 .dash6-hero .ui-eyebrow{letter-spacing:0;text-transform:none;font-size:15px}
 #pg-dashboard .ctx-bar{position:relative;z-index:3}
 /* Every page shares one edge: inner wrappers used to add a second 16px */
-.page .pb>.vc-ix-59,.page .pb>.vc-ix-209,.page .pb>.fam-list-wrap,.page .pb>div[style^="padding:16px"],.page .pb>div[style^="padding: 16px"],.page:not(#pg-dashboard) .pb .ctx-bar{padding-inline:0!important}
+.page .pb>.vc-ix-188,.page .pb>.vc-ix-59,.page .pb>.vc-ix-209,.page .pb>.fam-list-wrap,.page .pb>div[style^="padding:16px"],.page .pb>div[style^="padding: 16px"],.page:not(#pg-dashboard) .pb .ctx-bar{padding-inline:0!important}
 .page .fr.vc-ix-230{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .page .fr.vc-ix-230 .sens{white-space:nowrap;font-size:17px!important;letter-spacing:-.02em}
 #reminderBody .entry{border-left:1px solid var(--border)!important}
