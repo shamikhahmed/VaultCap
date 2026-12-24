@@ -207,3 +207,4 @@ function _vaultEntityCount(data) {
     (n, k) => n + (Array.isArray(data[k]) ? data[k].length : 0), 0
   );
 }
+window._vaultEntityCount = _vaultEntityCount; // read by VaultSafety and VaultProfiles, which are in the other bundle

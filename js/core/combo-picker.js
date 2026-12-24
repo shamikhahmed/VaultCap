@@ -7,22 +7,56 @@
  *  - options are read live from the original <datalist>, so code that rewrites a datalist
  *    (e.g. banks per country) keeps working
  *  - picking dispatches `input` + `change`, so existing data-act-input handlers (autofill) still run
+ *  - lists made with U.pickList() hold only the countries the person chose. The last row adds a country
+ *  - banks, cards and networks start with the ones already in the wallet ("Recent"), then the full list;
+ *    a bank whose real logo is bundled shows it
  *  - free text is still allowed (datalist semantics)
  */
 const ComboPicker = (() => {
   const MAX_ROWS = 80;
   let open = null; // { input, panel, items, active }
 
+  const listOf = (input) => document.getElementById(input.dataset.vcList || '');
+  /* A scoped list and what it was last built from: rebuilt when the country, the switch or the catalog changes. */
+  function refresh(dl) {
+    if (!dl || !dl.dataset.pick || typeof U === 'undefined') return;
+    const kind = dl.dataset.pick;
+    const scope = U.pickCountries(dl.dataset.cc);
+    const rows = U.pickRows(kind, scope);
+    const key = scope + '|' + rows.length + '|' + (dl.dataset.first || '');
+    if (dl.dataset.key === key) return;
+    dl.dataset.key = key;
+    dl.innerHTML = U.pickOpts(kind, scope);
+    const first = dl.dataset.first;
+    if (first) [...dl.options].filter((o) => o.value.toLowerCase().includes(first)).reverse().forEach((o) => dl.prepend(o));
+  }
+  function scopeRow(dl) {
+    if (!dl || !dl.dataset.pick) return '';
+    return `<button type="button" class="vc-combo-scope" tabindex="-1"><span class="vc-combo-v">Add a country</span>` +
+      `<span class="vc-combo-l">Showing ${esc(U.pickCountries(dl.dataset.cc).map(U.cname).join(', '))}</span></button>`;
+  }
+  /** Names already in the wallet, newest first, from the countries this list covers. */
+  function recent(dl) {
+    const kind = dl && dl.dataset.pick;
+    const from = { bank: [['banks', 'bankName'], ['cards', 'linkedBank']], card: [['cards', 'cardName']], net: [['sims', 'network']] }[kind];
+    if (!from) return [];
+    const scope = U.pickCountries(dl.dataset.cc), t = (x) => String(x.updatedAt || x.createdAt || '');
+    const names = from.flatMap(([k, f]) => (S[k] || []).filter((x) => x[f] && (!x.country || scope.includes(x.country))).map((x) => [x[f], t(x)]))
+      .sort((a, b) => b[1].localeCompare(a[1])).map((x) => x[0]);
+    return [...new Set(names)].slice(0, 5);
+  }
   function optionsFor(input) {
-    const dl = document.getElementById(input.dataset.vcList || '');
+    const dl = listOf(input);
     if (!dl) return [];
+    refresh(dl);
     const seen = new Set();
     const out = [];
     dl.querySelectorAll('option').forEach((o) => {
       const v = (o.value || o.textContent || '').trim();
-      if (!v || seen.has(v.toLowerCase())) return;
-      seen.add(v.toLowerCase());
       const label = (o.label && o.label !== v) ? o.label : '';
+      const k = (v + '|' + label).toLowerCase();
+      if (!v || seen.has(k)) return;
+      seen.add(k);
       out.push({ value: v, label });
     });
     return out;
@@ -44,27 +78,34 @@ const ComboPicker = (() => {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  const bankPic = (n) => BankLogos.img(n) || '<span class="wt-logo wt-logo--none" aria-hidden="true"></span>';
+
   function render() {
     if (!open) return;
     const { input, panel } = open;
     const all = optionsFor(input);
     const q = input.dataset.vcShowAll === '1' ? '' : input.value;
-    const items = filter(all, q).slice(0, MAX_ROWS);
+    const found = filter(all, q);
+    const dlist = listOf(input), kind = dlist && dlist.dataset.pick;
+    const mine = q.trim() ? [] : recent(dlist);
+    const items = mine.map((value) => ({ value, label: '', mine: true })).concat(found.filter((o) => !mine.includes(o.value))).slice(0, MAX_ROWS);
+    const scope = scopeRow(listOf(input));
     open.items = items;
     open.active = -1;
     if (!items.length) {
       panel.innerHTML = all.length
-        ? '<div class="vc-combo-empty">No match — your text will be saved as typed</div>'
-        : '';
-      panel.hidden = !all.length;
+        ? '<div class="vc-combo-empty">No match. Your text will be saved as typed.</div>' + scope
+        : scope;
+      panel.hidden = !all.length && !scope;
       return;
     }
     panel.hidden = false;
     const cur = input.value.trim().toLowerCase();
     panel.innerHTML = items.map((o, i) =>
+      (mine.length && i === 0 ? '<div class="vc-combo-h" role="presentation">Recent</div>' : mine.length && i === mine.length ? '<div class="vc-combo-h" role="presentation">All</div>' : '') +
       `<div class="vc-combo-opt${o.value.toLowerCase() === cur ? ' is-sel' : ''}" role="option" id="${input.id || 'vcc'}-opt-${i}" data-i="${i}" aria-selected="${o.value.toLowerCase() === cur}">` +
-      `<span class="vc-combo-v">${esc(o.value)}</span>${o.label ? `<span class="vc-combo-l">${esc(o.label)}</span>` : ''}</div>`
-    ).join('');
+      (kind === 'bank' ? bankPic(o.value) : '') + `<span class="vc-combo-v">${esc(o.value)}</span>${o.label ? `<span class="vc-combo-l">${esc(o.label)}</span>` : ''}</div>`
+    ).join('') + (found.length > items.length ? `<div class="vc-combo-empty">${found.length - items.length} more. Type to narrow the list.</div>` : '') + scope;
   }
 
   function show(input, showAll) {
@@ -78,10 +119,23 @@ const ComboPicker = (() => {
       (input.closest('.vc-combo') || input).insertAdjacentElement('afterend', panel);
       // pointerdown keeps focus in the input (no keyboard flicker) and selects before blur
       panel.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.vc-combo-scope')) { e.preventDefault(); return; }
         const row = e.target.closest('.vc-combo-opt');
         if (!row) return;
         e.preventDefault();
         pick(Number(row.dataset.i));
+      });
+      panel.addEventListener('click', (e) => {
+        if (!e.target.closest('.vc-combo-scope') || !open) return;
+        const inp = open.input;
+        hide();
+        Wallet.askCountry({ add: true }).then((c) => {
+          if (!inp.isConnected) return;
+          const dl = listOf(inp);
+          if (c && dl) dl.dataset.cc = c;
+          inp.focus({ preventScroll: true });
+          show(inp, true);
+        });
       });
       open = { input, panel, items: [], active: -1 };
       input.setAttribute('aria-expanded', 'true');
@@ -90,7 +144,7 @@ const ComboPicker = (() => {
     input.dataset.vcShowAll = showAll ? '1' : '';
     render();
     // keep the list visible above the iOS keyboard
-    setTimeout(() => { try { open && open.panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60);
+    setTimeout(() => { try { open && open.panel.scrollIntoView({ block: 'nearest', behavior: 'instant' }); } catch (e) {} }, 60);
   }
 
   function hide() {
@@ -178,6 +232,8 @@ const ComboPicker = (() => {
 
   function init() {
     scan(document.body);
+    // the world catalogs arrive after first paint: an open list picks them up at once
+    ['banks', 'brokers', 'cards', 'subs', 'carriers'].forEach((n) => document.addEventListener('vc:world-' + n, () => { if (open) render(); }));
     new MutationObserver((muts) => {
       for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) scan(n); });
     }).observe(document.body, { childList: true, subtree: true });

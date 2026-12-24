@@ -14,8 +14,8 @@ const R = {
     if (ppCards) {
       ppCards.innerHTML =
         '<div data-act="R._pickProfile(\'personal\')" style="display:flex;align-items:center;gap:14px;padding:18px;background:' + (active === 'personal' ? 'rgba(0,213,255,.12)' : 'var(--glass)') + ';border:1.5px solid ' + (active === 'personal' ? 'rgba(0,213,255,.5)' : 'var(--border)') + ';border-radius:16px;cursor:pointer;touch-action:manipulation">' +
-        '<div class="chip-ic" style="font-size:2.125rem;display:flex;align-items:center">' + (typeof VC !== 'undefined' ? VC.icon('vault', 34) : '') + '</div><div class="vc-ix-5"><div class="vc-ix-77">My Vault</div><div class="vc-ix-8">Your private encrypted vault</div></div><div style="font-size:1.25rem;color:var(--text3)">›</div></div>' +
-        '<button type="button" data-act="VaultProfiles.startDemo()" style="width:100%;margin-top:10px;padding:14px;background:var(--glass);border:1px solid var(--border);border-radius:14px;color:var(--text2);font-size:0.8125rem;font-weight:600;cursor:pointer;touch-action:manipulation">New here? Take the guided demo →</button>' +
+        '<div class="chip-ic" style="font-size:2.125rem;display:flex;align-items:center">' + (typeof VC !== 'undefined' ? VC.icon('wallet', 34) : '') + '</div><div class="vc-ix-5"><div class="vc-ix-77">My Vault</div><div class="vc-ix-8">Your private encrypted vault</div></div><div style="font-size:1.25rem;color:var(--text3)"><i class="lg-chev" aria-hidden="true"></i></div></div>' +
+        '<button type="button" data-act="VaultProfiles.startDemo()" style="width:100%;margin-top:10px;padding:14px;background:var(--glass);border:1px solid var(--border);border-radius:14px;color:var(--text2);font-size:0.8125rem;font-weight:600;cursor:pointer;touch-action:manipulation">New here? Take the guided demo</button>' +
         (VaultProfiles.isDevMode() ? '<div data-act="R._pickProfile(\'test\')" style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--glass);border:1px solid var(--border);border-radius:14px;cursor:pointer;margin-top:8px"><div class="chip-ic">' + (typeof VC !== 'undefined' ? VC.icon('settings', 24) : '') + '</div><div class="vc-ix-5"><div style="font-size:0.8125rem;font-weight:700">Test Sandbox</div><div class="vc-ix-3">Developer only</div></div></div>' : '');
     }
     pp.style.display = 'flex';
@@ -125,17 +125,16 @@ const R = {
     if (home) home.style.display = 'flex';
     const hw = document.getElementById('hWelcome');
     const demo = typeof VaultProfiles !== 'undefined' && VaultProfiles.isDemo && VaultProfiles.isDemo();
-    if (hw) hw.textContent = demo ? 'A sample household — explore freely'
-      : (S.user.name ? `Welcome back, ${S.user.name}` : 'Everything you own, encrypted on your device');
+    if (hw) hw.textContent = demo ? 'One made-up person\'s cards and papers'
+      : (S.user.name ? `Welcome back, ${S.user.name}` : 'Your cards and papers, on this device only');
     const ob = document.getElementById('homeOpenBtn');
-    if (ob) ob.textContent = demo ? 'Open sample vault' : 'Open My Vault';
+    if (ob) ob.textContent = demo ? 'Open the sample wallet' : 'Open my wallet';
     const dl = document.getElementById('homeDemoLink');
     if (dl) dl.style.display = demo ? 'none' : '';
     const polish = function () {
       ThemeEngine.renderDots();
       if (typeof renderHomeModules === 'function') renderHomeModules();
       if (typeof VC !== 'undefined') VC.refreshShellIcons();
-      if (home) home.classList.add('vc-mark-ready');
     };
     if (demo || document.documentElement.getAttribute('data-vc-demo') === '1') {
       // Keep the demo LCP path light, but don't leave an empty grid for seconds:
@@ -273,7 +272,6 @@ const R = {
   lock() {
     const finishLock = () => {
       S.unlocked = false; clearTimeout(S._timer);
-      S._bankFilterInit = false;
       VaultDB.sessionKey = null;
       if (navigator.vibrate) navigator.vibrate(50);
       document.getElementById('app').style.display = 'none';
@@ -281,6 +279,7 @@ const R = {
       Modal.close();
       Store._saveWidgetSnapshot();
       this.showLock();
+      WalletLock.turn('lock');
       Activity.log('Vault locked');
     };
     Store.flush().then(finishLock).catch(finishLock);
@@ -427,6 +426,7 @@ const R = {
       },
       'finance-home': () => renderFinanceHome(),
       'vault-home':   () => renderVaultHome(),
+      'people-home':  () => Wallet.people(document.getElementById('people-home-body')),
       'assets-home':  () => renderAssetsHome(),
     };
     if (renders[pg]) renders[pg]();

@@ -276,7 +276,7 @@ const Tax = {
     const detailed = ['GB', 'PK', 'AE'];
     const presets = Object.keys(typeof TAX_PRESETS !== 'undefined' ? TAX_PRESETS : {});
     const free = Object.keys(typeof TAX_FREE_COUNTRIES !== 'undefined' ? TAX_FREE_COUNTRIES : {});
-    const opt = c => '<option value="' + c.c + '"' + (c.c === cc ? ' selected' : '') + '>' + c.f + ' ' + escHtml(c.n) + '</option>';
+    const opt = c => '<option value="' + c.c + '"' + (c.c === cc ? ' selected' : '') + '>' + escHtml(c.n) + '</option>';
     const grp = (label, list) => list.length ? '<optgroup label="' + escAttr(label) + '">' + list.map(opt).join('') + '</optgroup>' : '';
     const inSet = set => all.filter(c => set.includes(c.c));
     const built = inSet(detailed.concat(presets));

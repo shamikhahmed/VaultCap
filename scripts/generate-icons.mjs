@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Rasterize VaultCap family icon (midnight / gold shield) from icon.svg.
- * Maskable variants use a full-bleed square (no rx) so adaptive icons crop cleanly.
+ * Rasterize the VaultCap icon: three cards in a leather wallet.
+ * icon.svg is the rounded tile. iOS and maskable icons are drawn from the full squares in design/icon,
+ * because the system cuts those corners itself.
  */
 import fs from 'fs';
 import path from 'path';
@@ -19,7 +20,7 @@ const specs = [
   { file: 'icon-192.png', size: 192, maskable: false },
   { file: 'icon-512.png', size: 512, maskable: false },
   { file: 'icon-1024.png', size: 1024, maskable: false },
-  { file: 'apple-touch-icon.png', size: 180, maskable: false },
+  { file: 'apple-touch-icon.png', size: 180, maskable: false, square: true },
   { file: 'icon-maskable-512.png', size: 512, maskable: true },
   { file: 'icon-maskable-192.png', size: 192, maskable: true },
 ];
@@ -37,7 +38,7 @@ const copyTargets = [
   ['assets', 'icon-maskable-192.png'],
 ];
 
-function prepareSvg(raw, { size, maskable }) {
+function prepareSvg(raw, { size }) {
   let svg = raw
     .replace(/<svg\b([^>]*)>/, (_, attrs) => {
       const cleaned = attrs
@@ -45,14 +46,13 @@ function prepareSvg(raw, { size, maskable }) {
         .replace(/\sheight="[^"]*"/g, '');
       return `<svg width="${size}" height="${size}"${cleaned}>`;
     });
-  if (maskable) {
-    // Full-bleed square for Android adaptive safe-zone crop
-    svg = svg.replace(/rx="112"/, 'rx="0"');
-  }
   return svg;
 }
 
 const svgRaw = fs.readFileSync(svgPath, 'utf8');
+const design = (f) => fs.readFileSync(path.join(root, 'design', 'icon', f), 'utf8');
+const SQUARE = design('app-icon-square.svg');
+const MASKABLE = design('app-icon-maskable.svg');
 
 function resolveChrome() {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
@@ -69,9 +69,9 @@ const browser = await chromium.launch({
   args: ['--disable-dev-shm-usage'],
 });
 
-for (const { file, size, maskable } of specs) {
+for (const { file, size, maskable, square } of specs) {
   const page = await browser.newPage();
-  const svg = prepareSvg(svgRaw, { size, maskable });
+  const svg = prepareSvg(maskable ? MASKABLE : square ? SQUARE : svgRaw, { size });
   await page.setViewportSize({ width: size, height: size });
   await page.setContent(
     `<!DOCTYPE html><html><head><style>
@@ -81,7 +81,7 @@ for (const { file, size, maskable } of specs) {
     { waitUntil: 'load' },
   );
   const outPath = path.join(root, file);
-  await page.screenshot({ path: outPath, type: 'png', omitBackground: false });
+  await page.screenshot({ path: outPath, type: 'png', omitBackground: true });
   await page.close();
   console.log('wrote', file, `${size}x${size}`, maskable ? '(maskable)' : '');
 }
@@ -106,5 +106,5 @@ for (const [dir, file] of copyTargets) {
   console.log('copied', path.join(dir, file));
 }
 
-console.log('PWA icons ready (family midnight/gold from icon.svg).');
+console.log('PWA icons ready (wallet, from icon.svg).');
 console.log('PW_CORE hint:', PW_CORE);

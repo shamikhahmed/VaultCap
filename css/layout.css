@@ -375,7 +375,7 @@ body.hide-btabs var(--vc-hex-fab) { display: none; }
   display: flex; align-items: center; justify-content: center;
   animation: breathe 5s ease-in-out infinite;
 }
-/* Same gold shield mark as splash / welcome / sidebar (icons/mark.svg) */
+/* The wallet mark (icons/mark.svg) */
 .lk-mark .vc-mark {
   width: 64px; height: 64px;
   filter: drop-shadow(0 8px 24px var(--glow));

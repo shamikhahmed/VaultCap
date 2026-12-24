@@ -197,7 +197,7 @@ const SmartParser = {
         type: 'bc',
         confidence: 'medium',
         data: {
-          name: (raw.match(/([A-Za-z0-9][A-Za-z0-9\s]{2,30})\s+(?:bc|committee)/i) || [])[1] || 'Committee',
+          name: (raw.match(/([A-Za-z0-9][A-Za-z0-9\s]{2,30})\s+(?:bc|committee)/i) || [])[1] || 'Savings circle',
           type: 'ballot',
           members: parseInt((raw.match(/(\d+)\s*members?/i) || [])[1]) || 0,
           contribution: this._amount(raw),
@@ -287,7 +287,7 @@ const AIImport = {
 
       '<div class="fg">' +
         '<label class="fl">Paste text or describe your data</label>' +
-        '<textarea class="inp" id="ie-paste" rows="6" placeholder="Examples:&#10;• Chase checking account — USD 12,500 balance&#10;• Visa ending 4521, expires 09/26&#10;• Lent $500 to Alex, due March 2026&#10;• Netflix $17.99 monthly&#10;• Work SIM, mobile number"></textarea>' +
+        '<textarea class="inp" id="ie-paste" rows="6" placeholder="Examples:&#10;• Current account, balance 12,500&#10;• Visa ending 4521, expires 09/26&#10;• Lent 500 to Sam, due March 2027&#10;• Gym 29.99 monthly&#10;• Work SIM, mobile number"></textarea>' +
       '</div>' +
 
       '<div id="ie-drop" style="border:2px dashed var(--border);border-radius:14px;padding:24px;text-align:center;cursor:pointer;transition:all .2s" ' +
@@ -399,7 +399,7 @@ const AIImport = {
 
   _renderResults(detected, container) {
     if (!container) return;
-    const typeLabels = { bank:'Bank', card:'Card', loan:'Loan', document:'Document', cash:'Cash', investment:'Investment', gold:'Metal', bc:'Committee', bond:'Bond', expense:'Expense', sim:'SIM', email:'Email' };
+    const typeLabels = { bank:'Bank', card:'Card', loan:'Loan', document:'Document', cash:'Cash', investment:'Investment', gold:'Metal', bc:'Savings circle (BC)', bond:'Bond', expense:'Expense', sim:'SIM', email:'Email' };
     const typeIcons = { bank:'bank', card:'card', loan:'handshake', document:'id-card', cash:'banknote', investment:'chart', gold:'gem', bc:'handshake', bond:'ticket', expense:'repeat', sim:'smartphone', email:'mail' };
     const typeColors = { bank:'rgba(255,255,255,.15)', card:'rgba(52,199,89,.15)', loan:'rgba(255,159,10,.15)', document:'rgba(255,255,255,.15)', cash:'rgba(52,199,89,.15)', investment:'rgba(122,168,245,.15)', gold:'rgba(201,168,76,.15)', bc:'rgba(255,255,255,.15)', bond:'rgba(201,168,76,.15)', expense:'rgba(233,30,140,.12)', sim:'rgba(255,255,255,.12)' };
 

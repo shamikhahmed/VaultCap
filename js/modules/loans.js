@@ -34,24 +34,10 @@ const Loans = {
     const fmtSum = (pkr) => typeof U.fmtCur === 'function' ? U.fmtCur(pkr, userCur) : U.fmt(Math.round(pkr));
     const totalOwe  = sumLoansPKR(borrowed);
     const totalOwed = sumLoansPKR(lent);
-    const net       = totalOwed - totalOwe;
 
     const sm = document.getElementById('loanSummary');
     if (sm) {
-      sm.innerHTML = `<div class="widget vc-ix-9"><div class="fr vc-ix-230">
-        <div class="vc-ix-241">
-          <div class="vc-ix-129">I Owe</div>
-          <div style="font-size:1.25rem;font-weight:800;color:var(--err)" class="sens">${fmtSum(totalOwe)}</div>
-        </div>
-        <div class="vc-ix-241">
-          <div class="vc-ix-129">Net</div>
-          <div style="font-size:1.25rem;font-weight:800;color:${net >= 0 ? 'var(--ok)' : 'var(--err)'}" class="sens">${net >= 0 ? '+' : '−'}${fmtSum(Math.abs(net))}</div>
-        </div>
-        <div style="flex:1;text-align:center;padding:6px 8px">
-          <div class="vc-ix-129">They Owe</div>
-          <div style="font-size:1.25rem;font-weight:800;color:var(--ok)" class="sens">${fmtSum(totalOwed)}</div>
-        </div>
-      </div></div>`;
+      sm.innerHTML = all.length ? `<dl class="lg-defs"><div><dt>Owed to you</dt><dd class="sens">${fmtSum(totalOwed)}</dd></div><div><dt>You owe</dt><dd class="sens">${fmtSum(totalOwe)}</dd></div></dl>` : '';
     }
 
     const renderCard = l => {
@@ -67,11 +53,11 @@ const Loans = {
       let duePart = '';
       if (l.status !== 'Settled' && dueDate) {
         if (overdue) {
-          duePart = `<span class="badge b-err">OVERDUE ${daysOverdue} day${daysOverdue !== 1 ? 's' : ''}</span>`;
+          duePart = `<span class="badge b-err">${daysOverdue} day${daysOverdue !== 1 ? 's' : ''} overdue</span>`;
         } else if (soonDue) {
           duePart = `<span class="badge b-warn">Due in ${daysUntilDue} day${daysUntilDue !== 1 ? 's' : ''}</span>`;
         } else {
-          duePart = `<span class="badge b-warn">Due ${escHtml(l.dueDate)}</span>`;
+          duePart = `<span class="badge b-warn">Due ${Ledger.day(l.dueDate)}</span>`;
         }
       } else if (l.status === 'Settled') {
         duePart = `<span class="badge b-muted">Settled</span>`;
@@ -95,18 +81,18 @@ const Loans = {
           <div class="entry-ic">${VC.icon(l.type === 'lent' ? 'arrow-right' : 'undo', 18)}</div>
           <div class="entry-body">
             <div class="entry-name">${escHtml(l.person || 'Unknown')}</div>
-            <div class="entry-sub">${escHtml(l.date || '')}</div>
+            <div class="entry-sub">${l.date ? Ledger.day(l.date) : ''}</div>
             <div class="entry-meta">
-              <span class="badge b-acc sens">${cur} ${Math.round(l.amount || 0).toLocaleString()}</span>
-              <span class="badge ${badge}">${status}</span>
+              ${status === 'Active' && dueDate || status === 'Settled' || status === 'Overdue' ? '' : `<span class="badge ${badge}">${status}</span>`}
               ${duePart}
               ${(l.tags||[]).slice(0,2).map(t=>`<span class="badge b-muted">${escHtml(t)}</span>`).join('')}
             </div>
-            ${hasPaid ? `<div style="font-size:0.6875rem;color:var(--text3);padding-top:3px">Paid: <span class="sens">${cur} ${Math.round(paid).toLocaleString()}</span> · Remaining: <span class="sens vc-ix-242">${cur} ${Math.round(remaining).toLocaleString()}</span></div>` : ''}
+            ${hasPaid ? `<div class="entry-sub">Paid <span class="sens">${escHtml(U.money(paid, cur))}</span> of <span class="sens">${escHtml(U.money(l.amount, cur))}</span></div>` : ''}
           </div>
+          ${Ledger.amt(status === 'Settled' ? l.amount : remaining, cur, hasPaid && status !== 'Settled' ? 'remaining' : undefined)}
           <div class="entry-acts">${payBtn}${settle}${U.actsEditDel('Loans', l.id)}</div>
         </div>
-        ${l.notes ? `<div style="padding:4px 12px 8px 52px;font-size:0.6875rem;color:var(--text3)">${escHtml(l.notes)}</div>` : ''}
+        ${l.notes ? `<div class="entry-note">${escHtml(l.notes)}</div>` : ''}
       </div>`;
     };
 
@@ -115,37 +101,23 @@ const Loans = {
       const active   = loans.filter(l => l.status === 'Active' && !(l.dueDate && new Date(l.dueDate) < now));
       const settled  = loans.filter(l => l.status === 'Settled');
       const liveAll  = [...overdue, ...active];
-      const totalAmt = sumLoansPKR(loans);
-      const title    = kind === 'borrowed' ? 'I Owe' : 'They Owe Me';
-      const color    = kind === 'borrowed' ? 'var(--err)' : 'var(--ok)';
-      const addType  = kind;
+      const title    = kind === 'borrowed' ? 'You owe' : 'Owed to you';
 
-      let html = `<div class="vc-ix-43">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 2px">
-          <div>
-            <div class="vc-ix-140">${title}</div>
-            ${totalAmt > 0
-              ? `<div class="vc-ix-8">${loans.filter(l => l.status !== 'Settled').length} active · <span class="sens" style="color:${color}">${fmtSum(totalAmt)}</span></div>`
-              : `<div class="vc-ix-8">Nothing here yet</div>`}
-          </div>
-          <button type="button" class="btn btn-p btn-sm" data-act="Loans.openAdd('${addType}')">+ Add</button>
-        </div>`;
+      let html = `<section class="lg-sec"><div class="lg-sec__h"><h2>${title}</h2><button type="button" class="lg-link" data-act="Loans.openAdd('${kind}')">Add</button></div>`;
 
       if (liveAll.length === 0 && settled.length === 0) {
-        html += `<div class="empty-ios"><div class="ei-ic">${VC.icon('handshake',32)}</div><div class="ei-title">No loans yet</div><div class="ei-sub">Track who you owe and who owes you — amounts, due dates, and partial payments</div><div class="vc-ix-33"><button type="button" class="btn btn-p" data-act="Loans.openAdd()">+ Add Loan</button></div></div>`;
+        html += `<p class="lg-none">${kind === 'borrowed' ? 'You owe nothing.' : 'Nobody owes you anything.'}</p>`;
       } else {
         html += liveAll.map(renderCard).join('');
         if (settled.length > 0) {
-          html += `<details style="margin-top:6px"><summary style="cursor:pointer;font-size:0.75rem;color:var(--text3);padding:6px 0;list-style:none;display:flex;align-items:center;gap:6px"><span class="vc-ix-5">Settled (${settled.length})</span><span style="font-size:0.6875rem">▾</span></summary>${settled.map(renderCard).join('')}</details>`;
+          html += `<details class="lg-more-rows"><summary>Settled, ${settled.length}<i class="lg-chev lg-chev--d" aria-hidden="true"></i></summary>${settled.map(renderCard).join('')}</details>`;
         }
       }
-      html += `</div>`;
-      return html;
+      return html + '</section>';
     };
 
-    el.innerHTML = renderSection(borrowed, 'borrowed')
-      + `<div style="height:1px;background:var(--border);margin:4px 0 16px"></div>`
-      + renderSection(lent, 'lent');
+    el.innerHTML = all.length ? renderSection(borrowed, 'borrowed') + renderSection(lent, 'lent')
+      : `<div class="empty-ios"><div class="ei-ic">${VC.icon('handshake', 32)}</div><div class="ei-title">No loans yet</div><div class="ei-sub">Keep track of what you owe and what others owe you, with due dates and part payments.</div><button type="button" class="btn btn-p" data-act="Loans.openAdd()">+ Add Loan</button></div>`;
     initSwipeDelete(el);
   },
 

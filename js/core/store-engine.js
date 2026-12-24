@@ -72,6 +72,7 @@ const Store = {
   },
 
   save() {
+    if (typeof Ledger !== 'undefined') Ledger.sync();
     const data = this._data();
     this._savePrefs();
     if (VaultDB.sessionKey) {

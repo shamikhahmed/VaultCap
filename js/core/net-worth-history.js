@@ -1,5 +1,5 @@
 'use strict';
-/* NetWorthHistory — daily net-worth snapshots + sparkline widget */
+/* NetWorthHistory — daily net-worth snapshots + trend line */
 
 const NetWorthHistory = (() => {
   const MAX_ENTRIES = 365;
@@ -61,81 +61,20 @@ const NetWorthHistory = (() => {
       .sort((a, b) => a.d.localeCompare(b.d));
   }
 
-  function chartHtml(width) {
-    const w = Math.max(120, Number(width) || 280);
-    const h = 56;
-    const pad = 4;
+  /** One quiet line, first day to today; the figures beside it carry the meaning. */
+  function chartHtml() {
     const pts = _sortedPoints();
-    if (pts.length < 2) {
-      return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">'
-        + '<line x1="' + pad + '" y1="' + (h / 2) + '" x2="' + (w - pad) + '" y2="' + (h / 2) + '" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4"/>'
-        + '</svg>';
-    }
-
+    if (pts.length < 2) return '';
     const vals = pts.map(p => p.v);
-    const min = Math.min(...vals);
-    const max = Math.max(...vals);
-    const range = max - min || 1;
-    const innerW = w - pad * 2;
-    const innerH = h - pad * 2;
-
-    const coords = pts.map((p, i) => {
-      const x = pad + (pts.length === 1 ? innerW / 2 : (i / (pts.length - 1)) * innerW);
-      const y = pad + innerH - ((p.v - min) / range) * innerH;
-      return x.toFixed(1) + ',' + y.toFixed(1);
-    });
-
-    const last = pts[pts.length - 1];
-    const first = pts[0];
-    const trendUp = last.v >= first.v;
-    const stroke = trendUp ? 'var(--ok)' : 'var(--err)';
-    const fill = trendUp ? 'rgba(0,255,136,.12)' : 'rgba(255,64,96,.12)';
-    const poly = coords.join(' ');
-    const area = pad + ',' + (h - pad) + ' ' + poly + ' ' + (w - pad) + ',' + (h - pad);
-
-    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Net worth trend">'
-      + '<polygon points="' + area + '" fill="' + fill + '"/>'
-      + '<polyline points="' + poly + '" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
-      + '</svg>';
-  }
-
-  function renderWidget() {
-    const pts = _sortedPoints();
-    const cur = _currentValue();
-    const dispCur = (S.user && S.user.currency) || 'PKR';
-    const fmt = typeof U !== 'undefined' && U.fmtCur
-      ? U.fmtCur(cur, dispCur)
-      : String(Math.round(cur));
-
-    let deltaHtml = '';
-    if (pts.length >= 2) {
-      const first = pts[0].v;
-      const diff = cur - first;
-      const pct = first ? ((diff / Math.abs(first)) * 100) : 0;
-      const sign = diff >= 0 ? '+' : '';
-      const col = diff >= 0 ? 'var(--ok)' : 'var(--err)';
-      deltaHtml = '<div style="font-size:0.6875rem;color:' + col + ';margin-top:4px">' + sign
-        + (typeof U !== 'undefined' ? U.fmtCur(Math.abs(diff), dispCur) : Math.abs(diff).toLocaleString())
-        + ' (' + sign + pct.toFixed(1) + '%) over ' + pts.length + 'd</div>';
-    }
-
-    return '<div class="widget" id="nwHistoryWidget">'
-      + '<div class="wh"><span class="vc-icon-wrap">' + (typeof VC !== 'undefined' ? VC.icon('chart', 16) : '') + '</span>Net Worth Trend</div>'
-      + '<div style="padding:12px 14px 14px;display:flex;gap:14px;align-items:center">'
-      + '<div class="vc-ix-20">'
-      + '<div style="font-size:0.6875rem;color:var(--text3);text-transform:uppercase;letter-spacing:.06em">Today</div>'
-      + '<div style="font-size:1.375rem;font-weight:900;color:var(--accent)" class="sens">' + fmt + '</div>'
-      + deltaHtml
-      + '</div>'
-      + '<div class="vc-ix-21">' + chartHtml(140) + '</div>'
-      + '</div></div>';
+    const min = Math.min(...vals), range = Math.max(...vals) - min || 1;
+    const line = pts.map((p, i) => ((i / (pts.length - 1)) * 600).toFixed(1) + ',' + (52 - ((p.v - min) / range) * 48).toFixed(1)).join(' ');
+    return '<svg class="lg-trend" viewBox="0 0 600 56" preserveAspectRatio="none" role="img" aria-label="Net worth over ' + pts.length + ' days"><polyline points="' + line + '" fill="none" vector-effect="non-scaling-stroke"/></svg>';
   }
 
   return {
     record,
     onUnlock,
     chartHtml,
-    renderWidget,
     MAX_ENTRIES,
   };
 })();

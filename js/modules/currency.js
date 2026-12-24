@@ -26,15 +26,6 @@ const Currency = {
     } catch (e) { return code; }
   },
 
-  /** Flag for a currency: its issuing country's flag where the ISO prefix is a country. */
-  flag(code) {
-    if (code === 'EUR') return '🇪🇺';
-    if (!code || code[0] === 'X') return '🌐';
-    const cc = code.slice(0, 2).toUpperCase();
-    if (!/^[A-Z]{2}$/.test(cc)) return '🌐';
-    return String.fromCodePoint(...[...cc].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
-  },
-
   symbol(code) {
     try {
       const p = new Intl.NumberFormat(undefined, { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).formatToParts(0);
@@ -124,11 +115,10 @@ const Currency = {
     const live = typeof RatesEngine !== 'undefined' && RatesEngine.hasLive ? RatesEngine.hasLive(code) : false;
     const border = i > 0 ? 'border-top:1px solid var(--border);' : '';
     const badge = isManual
-      ? '<span class="cur-badge cur-badge--manual">MANUAL</span>'
-      : (!live ? '<span class="cur-badge" title="Offline estimate — refresh for a live rate">EST.</span>' : '');
-    const clearBtn = isManual ? '<button type="button" class="cur-live-btn" data-act="Currency._clearManual(\'' + code + '\')">Use market ↺</button>' : '';
+      ? '<span class="cur-badge cur-badge--manual">Your rate</span>'
+      : (!live ? '<span class="cur-badge" title="Offline estimate — refresh for a live rate">Estimate</span>' : '');
+    const clearBtn = isManual ? '<button type="button" class="cur-live-btn" data-act="Currency._clearManual(\'' + code + '\')">Use market</button>' : '';
     return '<div class="cur-row" data-code="' + code + '" style="padding:14px 16px;' + border + 'display:flex;align-items:center;gap:12px">' +
-      '<div style="font-size:1.375rem;flex-shrink:0" aria-hidden="true">' + this.flag(code) + '</div>' +
       '<div class="vc-ix-20">' +
         '<div class="vc-ix-173">' +
           '<div class="vc-ix-25">' + code + '</div>' +
@@ -142,7 +132,7 @@ const Currency = {
       '</div>' +
       '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">' +
         '<input type="number" inputmode="decimal" min="0" step="any" aria-label="Override: ' + base + ' per 1 ' + code + '" value="' + (isManual && inBase ? +inBase.toPrecision(8) : '') + '" placeholder="' + (marketInBase ? this._fmtRate(marketInBase).replace(/,/g, '') : 'Rate') + '" ' +
-          'style="width:96px;background:var(--input,var(--glass2));border:1px solid var(--border);border-radius:8px;padding:6px 8px;color:var(--text);font-size:0.8125rem;text-align:right" ' +
+          'style="width:118px;background:var(--input,var(--glass2));border:1px solid var(--border);border-radius:8px;padding:6px 8px;color:var(--text);font-size:0.8125rem;text-align:right" ' +
           'data-act-change="Currency._setManual(\'' + code + '\',this.value)" title="Your own rate: ' + base + ' per 1 ' + code + '">' +
         clearBtn +
       '</div>' +
@@ -150,7 +140,7 @@ const Currency = {
   },
 
   _buildCurrencyOption(code, selectedCode) {
-    return '<option value="' + code + '"' + (code === selectedCode ? ' selected' : '') + '>' + this.flag(code) + ' ' + code + ' — ' + escHtml(this.name(code)) + '</option>';
+    return '<option value="' + code + '"' + (code === selectedCode ? ' selected' : '') + '>' + code + ' — ' + escHtml(this.name(code)) + '</option>';
   },
 
   _rowsHtml() {
@@ -191,17 +181,17 @@ const Currency = {
         '<div style="background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:14px 16px">' +
           '<div class="vc-ix-88">' +
             '<div class="vc-ix-56">Exchange Rates</div>' +
-            '<button type="button" data-act="Currency._refreshRates()" style="background:var(--glass2);border:1px solid var(--border);color:var(--accent);border-radius:8px;padding:5px 12px;font-size:0.6875rem;font-weight:700;cursor:pointer;touch-action:manipulation">↻ Refresh</button>' +
+            '<button type="button" data-act="Currency._refreshRates()" style="background:var(--glass2);border:1px solid var(--border);color:var(--accent);border-radius:8px;padding:5px 12px;font-size:0.6875rem;font-weight:700;cursor:pointer;touch-action:manipulation">Refresh</button>' +
           '</div>' +
           '<div style="font-size:0.6875rem;color:' + staleColor + '">' + staleIcon + ' Last updated: ' + lastUpdated + (netOn ? '' : ' · live rates off (Settings → Privacy)') + '</div>' +
-          '<div class="vc-ix-221" id="cur-base-line">Quoted in <strong>' + this.flag(base) + ' ' + base + '</strong> (' + escHtml(this.name(base)) + ') — your display currency. ' +
+          '<div class="vc-ix-221" id="cur-base-line">Quoted in <strong>' + base + '</strong> (' + escHtml(this.name(base)) + ') — your display currency. ' +
             '<button type="button" class="cur-live-btn" data-act="Dash.toggleCurrency()">Change</button></div>' +
           '<div class="vc-ix-221">Type your own rate (e.g. a bank, exchange-house or parallel-market rate) to use it everywhere in the vault.</div>' +
         '</div>' +
 
         '<div style="background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:16px">' +
           '<div style="font-size:0.8125rem;font-weight:700;color:var(--text);margin-bottom:12px">Quick Convert</div>' +
-          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+          '<div class="lg-conv">' +
             '<input type="number" inputmode="decimal" id="conv-amount" aria-label="Amount" placeholder="Amount" value="100" ' +
               'style="flex:1;min-width:80px;background:var(--input,var(--glass2));border:1px solid var(--border);border-radius:10px;padding:10px;color:var(--text);font-size:1rem" ' +
               'data-act-input="Currency._updateConvert()">' +
@@ -209,7 +199,7 @@ const Currency = {
               'style="max-width:42%;background:var(--input,var(--glass2));border:1px solid var(--border);border-radius:10px;padding:10px;color:var(--text);font-size:0.875rem">' +
               fromOpts +
             '</select>' +
-            '<button type="button" aria-label="Swap currencies" data-act="Currency._swap()" style="background:none;border:none;color:var(--text3);font-size:1.125rem;cursor:pointer;min-width:32px;min-height:32px">⇄</button>' +
+            '<button type="button" aria-label="Swap currencies" data-act="Currency._swap()" style="background:none;border:none;color:var(--text3);font-size:1.125rem;cursor:pointer;min-width:32px;min-height:32px">' + (typeof VC !== 'undefined' ? VC.icon('arrows', 18) : 'Swap') + '</button>' +
             '<select id="conv-to" aria-label="To currency" data-act-change="Currency._updateConvert()" ' +
               'style="max-width:42%;background:var(--input,var(--glass2));border:1px solid var(--border);border-radius:10px;padding:10px;color:var(--text);font-size:0.875rem">' +
               toOpts +
@@ -218,7 +208,7 @@ const Currency = {
           '<div id="conv-result" aria-live="polite" style="margin-top:12px;font-size:1.375rem;font-weight:800;color:var(--accent);text-align:center"></div>' +
         '</div>' +
 
-        '<input type="search" id="cur-search" class="inp" aria-label="Search currencies" placeholder="Search ' + codes.length + ' currencies — name or code" value="' + escAttr(this._query) + '" data-act-input="Currency._search(this.value)">' +
+        '<input type="search" id="cur-search" class="inp" aria-label="Search currencies" placeholder="Search currencies" value="' + escAttr(this._query) + '" data-act-input="Currency._search(this.value)">' +
 
         '<div id="cur-rows" style="background:var(--glass);border:1px solid var(--border);border-radius:16px;overflow:hidden">' +
           this._rowsHtml() +

@@ -30,8 +30,7 @@ const Family = {
   },
 
   _roleBadge(role) {
-    const isAdmin = role !== 'viewer';
-    return `<span style="font-size:0.6875rem;padding:2px 8px;border-radius:8px;font-weight:700;background:${isAdmin ? 'rgba(0,213,255,.25)' : 'var(--glass2)'};color:${isAdmin ? 'var(--accent)' : 'var(--text3)'}">${this._roleLabel(role)}</span>`;
+    return `<span class="badge">${this._roleLabel(role)}</span>`;
   },
 
   _initials(name) {
@@ -41,18 +40,8 @@ const Family = {
     return (p[0][0] + p[p.length - 1][0]).toUpperCase();
   },
 
-  _hueFromName(name) {
-    let h = 0;
-    const s = String(name || 'member');
-    for (let i = 0; i < s.length; i++) h = (h + s.charCodeAt(i) * 17) % 360;
-    return h;
-  },
-
   avatarHtml(name, size = 52) {
-    const initials = this._initials(name);
-    const hue = this._hueFromName(name);
-    const fs = Math.round(size * (initials.length > 2 ? 0.28 : 0.36));
-    return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:linear-gradient(135deg,hsl(${hue},68%,42%),hsl(${(hue + 36) % 360},70%,52%));display:flex;align-items:center;justify-content:center;font-size:${fs}px;font-weight:800;color:${VCBrand.h_fff};letter-spacing:-.02em;flex-shrink:0;font-family:var(--font)">${escHtml(initials)}</div>`;
+    return Ledger.mono(name, size);
   },
 
   _avatarFieldHtml(name) {
@@ -180,9 +169,7 @@ const Family = {
   _renderList(body) {
     const members = this.allMembers();
     const hideBal = !!S.familyHideBalances;
-    const hideToggle = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:10px 12px;background:var(--glass);border:1px solid var(--border);border-radius:14px">
-      <div><div class="vc-ix-56">Hide balances</div><div class="vc-ix-3">Kids / shared-screen mode — counts stay, money amounts hide app-wide via Privacy</div></div>
-      <label class="tog"><input type="checkbox" ${hideBal?'checked':''} aria-label="Hide balances" data-act-change="S.familyHideBalances=this.checked;if(this.checked){S.privacyMode=true;}Store.save();Family.render()"><span class="ts"></span></label>
+    const hideToggle = `<div class="si"><div class="sil"><div class="name">Hide balances</div><div class="desc">Counts stay visible, amounts are hidden across the app</div></div><label class="tog"><input type="checkbox" ${hideBal?'checked':''} aria-label="Hide balances" data-act-change="S.familyHideBalances=this.checked;if(this.checked){S.privacyMode=true;}Store.save();Family.render()"><span class="ts"></span></label>
     </div>`;
 
     const _stat = (id) => {
@@ -204,19 +191,10 @@ const Family = {
 
     const head = members.find(m => m.isHead);
     const rest = members.filter(m => !m.isHead);
+    const _row = (m) => `<button type="button" class="lg-row" data-act="Family.openMember('${U.actId(m.id)}')">${this.avatarHtml(m.name, 44)}<span class="lg-row__b"><b>${escHtml(m.name)}</b><small>${m.isHead ? 'Head of family' : escHtml(m.relation || '')}</small><small>${_stat(m.id)}</small></span><span class="lg-row__v"><small>${this._roleLabel(m.role || (m.isHead ? 'admin' : 'viewer'))}</small></span><i class="lg-chev" aria-hidden="true"></i></button>`;
 
     const headCard = head
-      ? `<div data-act="Family.openMember('${U.actId(head.id)}')" style="background:linear-gradient(135deg,rgba(0,213,255,.25),rgba(0,213,255,.15));border:1px solid rgba(0,213,255,.5);border-radius:20px;padding:20px;cursor:pointer;touch-action:manipulation;position:relative;overflow:hidden;margin-bottom:12px">
-          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent)"></div>
-          <div style="position:absolute;top:10px;right:12px;font-size:0.6875rem;background:rgba(0,213,255,.4);color:${VCBrand.h_fff};padding:3px 8px;border-radius:8px;font-weight:700">HEAD</div>
-          <div style="display:flex;align-items:center;gap:14px;margin-top:6px">
-            ${this.avatarHtml(head.name, 60)}
-            <div>
-              <div style="font-size:1.0625rem;font-weight:800;color:var(--text)">${escHtml(head.name)} ${this._roleBadge(head.role || 'admin')}</div>
-              <div class="vc-ix-36">${_stat(head.id)}</div>
-            </div>
-          </div>
-        </div>`
+      ? _row(head)
       : (S.user.name
         ? `<div class="vc-ix-244" data-act="Family.confirmHeadFromProfile()">
           <div class="vc-ix-130">${S.user.name ? this.avatarHtml(S.user.name, 48) : (typeof VC !== 'undefined' ? VC.icon('star', 32) : '')}</div>
@@ -229,25 +207,13 @@ const Family = {
           <div style="font-size:0.8125rem;color:var(--text3);margin-top:4px">Add your name in Settings first, or tap to enter manually</div>
         </div>`);
 
-    const memberCards = rest.map(m =>
-      `<div data-act="Family.openMember('${U.actId(m.id)}')" style="background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:10px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:14px">
-        ${this.avatarHtml(m.name, 52)}
-        <div class="vc-ix-20">
-          <div class="vc-ix-77">${escHtml(m.name)} ${this._roleBadge(m.role || 'viewer')}</div>
-          <div class="vc-ix-36">${escHtml(m.relation || '')} · ${_stat(m.id)}</div>
-        </div>
-        <div style="color:var(--text3);font-size:1.25rem">›</div>
-      </div>`
-    ).join('');
+    const memberCards = rest.map(_row).join('');
 
     body.innerHTML =
       `<div class="fam-list-wrap">
         ${hideToggle}
         ${headCard}
-        <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px">
-          <div class="vc-ix-223">Family Members</div>
-          <button type="button" class="btn btn-p btn-sm" data-act="Family.openAddMember(false)">+ Add</button>
-        </div>
+        <div class="sdiv">Members</div>
         ${rest.length ? memberCards : '<div class="empty"><div class="empty-ic">'+VC.icon('users',32)+'</div><h3>No members yet</h3><p>Add family members to manage their finances</p></div>'}
       </div>`;
   },
@@ -262,7 +228,7 @@ const Family = {
       ${tabs.map(t => `<button type="button" class="cap-tab${this._tab === t.id ? ' on' : ''}" data-tab="${escAttr(U.actId(t.id))}" role="tab" aria-selected="${this._tab === t.id}" data-act="Family._switchTab('${U.actId(t.id)}')"><span class="chip-ic">${VC.icon(t.icon,12)}</span>${t.label}</button>`).join('')}
     </div>`;
 
-    const backBtn = `<button type="button" class="cap-subchrome-back" data-act="Family._activeId=null;Family._tab='overview';Family.render()">← Family</button>`;
+    const backBtn = `<button type="button" class="cap-subchrome-back" data-act="Family._activeId=null;Family._tab='overview';Family.render()">Family</button>`;
 
     const header = `<div class="cap-member-header">
       ${this.avatarHtml(m.name, 64)}
@@ -318,7 +284,7 @@ const Family = {
           <div class="cap-stat-tile-lbl"><span class="chip-ic">${VC.icon(s.ic,12)}</span>${s.l}</div>
         </button>`).join('')}
       </div>
-      ${fields.map(([k, v]) => `<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)"><span style="font-size:0.8125rem;color:var(--text3);flex-shrink:0;min-width:80px">${k}</span><span style="font-size:0.8125rem;color:var(--text);flex:1">${v}</span></div>`).join('')}`;
+      <dl class="lg-defs lg-gap">${fields.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
     }
 
     if (this._tab === 'banks') {
@@ -393,16 +359,16 @@ const Family = {
 
   // ── Entity row renderers (use same full-module edit functions) ────────────
   _bankRow(b) {
-    const bal = b.balance ? (b.currency || '') + ' ' + U.fmt(b.balance) : '';
     return `<div class="entry"><div class="entry-main">
       <div class="entry-ic vc-ix-238">${typeof getBankLogo !== 'undefined' ? getBankLogo(b.bankName, 36) : VC.icon('bank', 18)}</div>
       <div class="entry-body">
         <div class="entry-name">${escHtml(b.bankName || 'Bank')}</div>
-        <div class="entry-sub">${escHtml(b.accountType || '')} · ${escHtml(b.currency || '')}${bal ? ' · ' + bal : ''}</div>
+        <div class="entry-sub">${escHtml(b.accountType || '')}</div>
         <div class="entry-meta"><span class="badge b-muted">${escHtml(b.bankType || 'bank')}</span>${b.tags?.slice(0,2).map(t=>`<span class="badge b-muted">${t}</span>`).join('')||''}</div>
       </div>
+      ${b.balance ? Ledger.amt(b.balance, b.currency) : ''}
       <div class="entry-acts">
-        ${U.icb('pencil',{onclick:`Family._editEntity('banks','${U.actId(b.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('banks','${U.actId(b.id)}')`,ariaLabel:'Delete',class:'del'})}
+        ${U.icb('pencil',{onclick:`Family._editEntity('banks','${U.actId(b.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('banks','${U.actId(b.id)}')`,ariaLabel:'Delete',class:'del'})}${Ledger.more()}
       </div>
     </div></div>`;
   },
@@ -418,7 +384,7 @@ const Family = {
         <div class="entry-meta">${expBadge}${c.tags?.slice(0,2).map(t=>`<span class="badge b-muted">${t}</span>`).join('')||''}</div>
       </div>
       <div class="entry-acts">
-        ${U.icb('pencil',{onclick:`Family._editEntity('cards','${U.actId(c.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('cards','${U.actId(c.id)}')`,ariaLabel:'Delete',class:'del'})}
+        ${U.icb('pencil',{onclick:`Family._editEntity('cards','${U.actId(c.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('cards','${U.actId(c.id)}')`,ariaLabel:'Delete',class:'del'})}${Ledger.more()}
       </div>
     </div></div>`;
   },
@@ -428,11 +394,12 @@ const Family = {
       <div class="entry-ic">${VC.icon('banknote', 18)}</div>
       <div class="entry-body">
         <div class="entry-name">${escHtml(c.location || 'Cash')}</div>
-        <div class="entry-sub sens">${U.fmt(c.amount || 0)} ${escHtml(c.currency || '')}${c.notes ? ' · ' + escHtml(c.notes) : ''}</div>
+        <div class="entry-sub">${escHtml(c.notes || '')}</div>
         <div class="entry-meta">${c.tags?.slice(0,2).map(t=>`<span class="badge b-muted">${t}</span>`).join('')||''}</div>
       </div>
+      ${Ledger.amt(c.amount, c.currency)}
       <div class="entry-acts">
-        ${U.icb('pencil',{onclick:`Family._editEntity('cash','${U.actId(c.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('cash','${U.actId(c.id)}')`,ariaLabel:'Delete',class:'del'})}
+        ${U.icb('pencil',{onclick:`Family._editEntity('cash','${U.actId(c.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('cash','${U.actId(c.id)}')`,ariaLabel:'Delete',class:'del'})}${Ledger.more()}
       </div>
     </div></div>`;
   },
@@ -442,11 +409,12 @@ const Family = {
       <div class="entry-ic">${VC.investIcon(i.type, 18)}</div>
       <div class="entry-body">
         <div class="entry-name">${escHtml(i.investmentName || i.broker || 'Investment')}</div>
-        <div class="entry-sub">${escHtml(i.broker || '')} · ${escHtml(i.type || '')} · ${escHtml(i.currency || '')}</div>
-        <div class="entry-meta">${i.currentValue ? `<span class="badge b-acc sens">${U.fmt(i.currentValue)} ${i.currency || ''}</span>` : ''}${i.tags?.slice(0,2).map(t=>`<span class="badge b-muted">${t}</span>`).join('')||''}</div>
+        <div class="entry-sub">${escHtml(i.broker || '')} · ${escHtml(i.type || '')}</div>
+        <div class="entry-meta">${i.tags?.slice(0,2).map(t=>`<span class="badge b-muted">${t}</span>`).join('')||''}</div>
       </div>
+      ${i.currentValue ? Ledger.amt(i.currentValue, i.currency) : ''}
       <div class="entry-acts">
-        ${U.icb('pencil',{onclick:`Family._editEntity('investments','${U.actId(i.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('investments','${U.actId(i.id)}')`,ariaLabel:'Delete',class:'del'})}
+        ${U.icb('pencil',{onclick:`Family._editEntity('investments','${U.actId(i.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('investments','${U.actId(i.id)}')`,ariaLabel:'Delete',class:'del'})}${Ledger.more()}
       </div>
     </div></div>`;
   },
@@ -456,11 +424,12 @@ const Family = {
       <div class="entry-ic">${VC.assetIcon(a.assetType, 18)}</div>
       <div class="entry-body">
         <div class="entry-name">${escHtml(a.name || 'Asset')}</div>
-        <div class="entry-sub">${escHtml(a.assetType || '')} · ${escHtml(a.currency || '')}${a.currentValue ? ' · ' + U.fmt(a.currentValue) : ''}</div>
+        <div class="entry-sub">${escHtml(a.assetType || '')}</div>
         <div class="entry-meta">${a.tags?.slice(0,2).map(t=>`<span class="badge b-muted">${t}</span>`).join('')||''}</div>
       </div>
+      ${a.currentValue ? Ledger.amt(a.currentValue, a.currency) : ''}
       <div class="entry-acts">
-        ${U.icb('pencil',{onclick:`Family._editEntity('assets','${U.actId(a.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('assets','${U.actId(a.id)}')`,ariaLabel:'Delete',class:'del'})}
+        ${U.icb('pencil',{onclick:`Family._editEntity('assets','${U.actId(a.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('assets','${U.actId(a.id)}')`,ariaLabel:'Delete',class:'del'})}${Ledger.more()}
       </div>
     </div></div>`;
   },
@@ -479,7 +448,7 @@ const Family = {
         <div class="entry-meta">${expBadge}${d.tags?.slice(0,2).map(t=>`<span class="badge b-muted">${t}</span>`).join('')||''}</div>
       </div>
       <div class="entry-acts">
-        ${U.icb('pencil',{onclick:`Family._editEntity('documents','${U.actId(d.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('documents','${U.actId(d.id)}')`,ariaLabel:'Delete',class:'del'})}
+        ${U.icb('pencil',{onclick:`Family._editEntity('documents','${U.actId(d.id)}')`,ariaLabel:'Edit'})}${U.icb('trash',{onclick:`Family._delEntity('documents','${U.actId(d.id)}')`,ariaLabel:'Delete',class:'del'})}${Ledger.more()}
       </div>
     </div></div>`;
   },

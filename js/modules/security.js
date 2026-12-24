@@ -12,24 +12,17 @@ const SecurityCenter={
     const scoreColor = typeof VaultHealth !== 'undefined' ? VaultHealth.color(score) : 'var(--text)';
     const scoreLabel = typeof VaultHealth !== 'undefined' ? VaultHealth.label(score) : '';
     b.innerHTML=`
-    <div class="hero" style="margin-bottom:14px;text-align:center">
-      <div style="font-size:0.6875rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:10px">Vault Security Score</div>
-      <div style="font-size:4rem;font-weight:900;letter-spacing:-3px;color:${scoreColor};margin-bottom:4px">${score}</div>
-      <div style="font-size:0.875rem;font-weight:600;color:${scoreColor};margin-bottom:14px">${scoreLabel}</div>
-      <div style="background:var(--border);border-radius:4px;height:6px;overflow:hidden;max-width:280px;margin:0 auto">
-        <div style="height:100%;width:${score}%;background:${scoreColor};border-radius:4px;transition:width 1s var(--ease)"></div>
-      </div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+    <div class="lg-total"><p class="lg-total__n">${score}<small> of 100</small></p><p class="lg-total__d"><span style="color:${scoreColor}">${scoreLabel}</span> vault security score</p></div>
+    <dl class="lg-defs lg-gap">
       ${[
-        {ic:'vault',label:'Encryption',val:enc,ok:Crypto.available()},
+        {ic:'lock',label:'Encryption',val:enc,ok:Crypto.available()},
         {ic:'key',label:'PIN Strength',val:usingDefaultPIN?'Default PIN!':'Custom PIN set',ok:!usingDefaultPIN},
         {ic:'clock',label:'Auto-Lock',val:S.autoLock?(S.lockMins?S.lockMins+' min':'On'):'Off',ok:S.autoLock},
         {ic:'share',label:'Last Backup',val:hasBackup?(backupAge===0?'Today':backupAge+' days ago'):'Never',ok:hasBackup&&backupAge<=7},
         {ic:'eye-off',label:'Decoy PIN',val:S.decoyPin?'Set':'Not configured',ok:!!S.decoyPin},
         {ic:'list',label:'Clipboard Clear',val:S.clipSecs+'s auto-clear',ok:S.clipSecs<=30},
-      ].map(({ic,label,val,ok})=>`<div style="background:var(--glass);border:1px solid ${ok?'var(--border)':'rgba(255,100,100,.25)'};border-radius:14px;padding:12px"><div style="display:flex;align-items:center;gap:7px;margin-bottom:5px"><span class="chip-ic">${typeof VC!=='undefined'?VC.icon(ic,18):''}</span><span style="font-size:0.6875rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px">${label}</span></div><div style="font-size:0.8125rem;font-weight:600;color:${ok?'var(--text)':'var(--warn)'}">${val}</div></div>`).join('')}
-    </div>
+      ].map(({label,val,ok})=>`<div><dt>${label}</dt><dd${ok?'':' style="color:var(--warn)"'}>${val}</dd></div>`).join('')}
+    </dl>
     ${[
       usingDefaultPIN&&{sev:'err',msg:'Using default PIN 123456 — change it immediately',btn:'Change PIN',act:'Settings.changePIN()'},
       !S.autoLock&&{sev:'warn',msg:'Auto-lock is disabled — vault stays open indefinitely',btn:'Enable',act:"S.autoLock=true;Store.save();SecurityCenter.render();"},

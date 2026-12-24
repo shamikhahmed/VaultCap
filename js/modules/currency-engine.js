@@ -137,8 +137,14 @@ const CurrencyEngine = (() => {
     return { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, lentPKR, debtPKR, nwPKR };
   }
 
+  /** Value of one property record, metals at today's price, in PKR base. */
+  function assetValuePKR(x) {
+    const home = (S.user && (S.user.homeCurrency || (typeof COUNTRY_CUR !== 'undefined' && COUNTRY_CUR[S.user.country]))) || 'PKR';
+    return _assetValuePKR(x, (a, c) => toBase(a || 0, (c && String(c).trim()) || home));
+  }
+
   return {
-    convert, toBase, fromBase, displayCurrency, fmt, fmtOwn, sumToBase, loanRemaining, computeNetWorthPKR,
+    assetValuePKR, convert, toBase, fromBase, displayCurrency, fmt, fmtOwn, sumToBase, loanRemaining, computeNetWorthPKR,
   };
 })();
 

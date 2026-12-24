@@ -97,7 +97,7 @@ window._recoverWithKey = function() {
     '<input class="inp" id="mkInput" placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX" style="font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;text-align:center;font-size:1rem" autocomplete="off" autocorrect="off" spellcheck="false" data-act-input="ActHelpers.upperAlnumDash(this)">' +
     '<div class="vc-ix-175" id="mkErr"></div>',
     '<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button>' +
-    '<button type="button" class="btn btn-p" data-act="window._verifyMasterKey()">Verify →</button>'
+    '<button type="button" class="btn btn-p" data-act="window._verifyMasterKey()">Verify</button>'
   );
 };
 
@@ -119,7 +119,7 @@ window._verifyMasterKey = async function() {
       '<input class="inp" id="newPinB" type="password" inputmode="numeric" maxlength="8" placeholder="Confirm PIN" style="text-align:center;letter-spacing:.2em;font-size:1.4rem">' +
       '<div class="vc-ix-175" id="newPinErr"></div>',
       '<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button>' +
-      '<button type="button" class="btn btn-p" data-act="window._applyNewPIN(\'' + input + '\',' + hasSlot + ')">Set PIN →</button>'
+      '<button type="button" class="btn btn-p" data-act="window._applyNewPIN(\'' + input + '\',' + hasSlot + ')">Set PIN</button>'
     );
   }, 300);
 };

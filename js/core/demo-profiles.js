@@ -14,6 +14,8 @@ function loadDemoProfile(type) {
   // ── Alex Khan — UK-based Pakistani professional (full demo) ──
   S.user.name = 'Alex Khan';
   S.user.currency = 'GBP';
+  S.user.country = 'GB';
+  S.user.secondaryCountries = ['PK', 'AE'];
   S.user.avatar = '👨‍💼';
   S.user.theme = 'dark';
   S.user.email = 'alex.khan@example.com';
@@ -147,7 +149,7 @@ function loadDemoProfile(type) {
 
   // BC / Committees (2)
   S.bc.push({id:id(),name:'Family BC 2026',role:'participant',type:'ballot',members:10,contribution:10000,currency:'PKR',frequency:'monthly',totalRounds:10,myTurnRound:7,currentRound:4,startDate:'2026-01-01',paymentDay:5,organiser:'Ammi',notes:'Family rotating committee',memberList:[],paymentHistory:[],createdAt:ts,updatedAt:ts});
-  S.bc.push({id:id(),name:'Office Pardner',role:'participant',type:'ballot',members:6,contribution:200,currency:'GBP',frequency:'monthly',totalRounds:6,myTurnRound:3,currentRound:2,startDate:'2026-04-01',paymentDay:1,organiser:'James (PM)',notes:'Office savings committee',memberList:[],paymentHistory:[],createdAt:ts,updatedAt:ts});
+  S.bc.push({id:id(),name:'Office circle',role:'participant',type:'ballot',members:6,contribution:200,currency:'GBP',frequency:'monthly',totalRounds:6,myTurnRound:3,currentRound:2,startDate:'2026-04-01',paymentDay:1,organiser:'James (PM)',notes:'Office savings committee',memberList:[],paymentHistory:[],createdAt:ts,updatedAt:ts});
 
   // Payment handles, remittances, giving (worldwide ledgers)
   const _iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };

@@ -92,77 +92,9 @@ const Bills = {
     return items.sort((a, b) => a.due - b.due);
   },
 
-  renderWidget() {
-    const upcoming = this._collectUpcoming(30).slice(0, 5);
-    const userCur = S.user.currency || 'PKR';
-    if (!upcoming.length) {
-      return '<div class="widget"><div class="wh"><span class="vc-icon-wrap">' + (typeof VC !== 'undefined' ? VC.icon('calendar', 16) : '') + '</span>Bills<button type="button" class="btn btn-g btn-sm wh-act" data-act="Bills.openAdd()">+ Add</button></div>'
-        + '<div style="padding:12px 14px;font-size:0.75rem;color:var(--text3)">No bills due in 30 days. Add one or set expense renewal dates.</div></div>';
-    }
-    const rows = upcoming.map(b => {
-      const daysLeft = Math.round((b.due - new Date().setHours(0, 0, 0, 0)) / 86400000);
-      const amtStr = (typeof U !== 'undefined' ? U.fmt(b.amount) : b.amount) + ' ' + escHtml(b.currency || userCur);
-      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)"><div style="min-width:0"><div class="vc-ix-12">' + escHtml(b.name) + '</div><div class="vc-ix-3">' + (daysLeft <= 0 ? 'Due today' : daysLeft + 'd') + '</div></div><div style="font-size:0.75rem;font-weight:700;color:var(--accent);white-space:nowrap" class="sens">' + amtStr + '</div></div>';
-    }).join('');
-    return '<div class="widget"><div class="wh"><span class="vc-icon-wrap">' + (typeof VC !== 'undefined' ? VC.icon('calendar', 16) : '') + '</span>Upcoming Bills<button type="button" class="btn btn-g btn-sm wh-act" data-act="Bills.openAdd()">+ Add</button></div><div style="padding:4px 14px 10px">' + rows + '</div></div>';
-  },
-
+  /** Bills live in the Coming up list on the dashboard. */
   render() {
-    const el = document.getElementById('billsWidget') || document.getElementById('pg-bills-body');
-    if (!el) return;
-
-    const upcoming = this._collectUpcoming(30);
-    const userCur = S.user.currency || 'PKR';
-    const monthTotal = upcoming.reduce((sum, b) => {
-      const pkr = typeof CurrencyEngine !== 'undefined'
-        ? CurrencyEngine.toBase(b.amount, b.currency)
-        : b.amount;
-      return sum + pkr;
-    }, 0);
-    const monthDisp = typeof CurrencyEngine !== 'undefined'
-      ? CurrencyEngine.fromBase(monthTotal, userCur)
-      : monthTotal;
-
-    if (!upcoming.length) {
-      el.innerHTML = '<div class="empty-ios"><div class="ei-ic">' + (typeof VC !== 'undefined' ? VC.icon('calendar', 32) : '') + '</div>'
-        + '<div class="ei-title">No bills in next 30 days</div>'
-        + '<div class="ei-sub">Add recurring expenses with renewal dates, or create a bill manually.</div>'
-        + '<button type="button" class="btn btn-p vc-ix-19" data-act="Bills.openAdd()">+ Add Bill</button></div>';
-      return;
-    }
-
-    const byWeek = {};
-    upcoming.forEach(b => {
-      const key = b.due.toISOString().slice(0, 10);
-      if (!byWeek[key]) byWeek[key] = [];
-      byWeek[key].push(b);
-    });
-
-    let listHtml = '';
-    Object.keys(byWeek).sort().forEach(dateKey => {
-      const d = new Date(dateKey + 'T12:00:00');
-      const label = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-      const daysLeft = Math.round((d - new Date().setHours(0, 0, 0, 0)) / 86400000);
-      const badge = daysLeft <= 0 ? 'b-err' : daysLeft <= 7 ? 'b-warn' : 'b-muted';
-      listHtml += '<div style="font-size:0.6875rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);padding:12px 0 6px">' + escHtml(label) + '</div>';
-      byWeek[dateKey].forEach(b => {
-        const amtStr = escHtml(b.currency) + ' ' + (typeof U !== 'undefined' ? U.fmt(b.amount) : b.amount);
-        listHtml += '<div class="entry"><div class="entry-main"><div class="entry-ic">' + (typeof VC !== 'undefined' ? VC.expenseIcon(b.icon, 18) : '') + '</div>'
-          + '<div class="entry-body"><div class="entry-name">' + escHtml(b.name) + '</div>'
-          + '<div class="entry-sub">' + escHtml(b.category) + (b.source === 'expense' ? ' · from Expenses' : '') + '</div>'
-          + '<div class="entry-meta"><span class="badge b-acc">' + amtStr + '</span>'
-          + '<span class="badge ' + badge + '">' + (daysLeft <= 0 ? 'Due' : daysLeft + 'd') + '</span></div></div>'
-          + (b.source === 'bill' ? '<div class="entry-acts">' + U.actsEditDel('Bills', b.id) + '</div>' : '')
-          + '</div></div>';
-      });
-    });
-
-    el.innerHTML = '<div class="widget vc-ix-9"><div class="wh"><span class="vc-icon-wrap">' + (typeof VC !== 'undefined' ? VC.icon('calendar', 16) : '') + '</span>Upcoming Bills (30 days)</div>'
-      + '<div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">'
-      + '<div><div class="vc-ix-18">Due this month</div>'
-      + '<div style="font-size:1.25rem;font-weight:900;color:var(--accent)">' + (typeof U !== 'undefined' ? U.fmt(Math.round(monthDisp)) : monthDisp) + ' <span class="vc-ix-125">' + escHtml(userCur) + '</span></div></div>'
-      + '<button type="button" class="btn btn-p btn-sm" data-act="Bills.openAdd()">+ Add</button></div>'
-      + '<div style="padding:0 14px 14px">' + listHtml + '</div></div>';
+    if (S.currentPage === 'dashboard' && typeof Dash !== 'undefined') Dash.render();
   },
 
   openAdd() {

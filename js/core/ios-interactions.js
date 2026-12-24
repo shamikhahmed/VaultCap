@@ -20,13 +20,13 @@ function initSwipeDelete(containerEl, deleteCallback) {
     if (!entry.querySelector('.entry-del-bg')) {
       const bg = document.createElement('div');
       bg.className = 'entry-del-bg';
-      bg.textContent = 'DELETE';
+      bg.textContent = 'Delete';
       entry.appendChild(bg);
     }
     if (!entry.querySelector('.entry-fav-bg')) {
       const favBg = document.createElement('div');
       favBg.className = 'entry-fav-bg';
-      favBg.textContent = '⭐';
+      favBg.innerHTML = VC.icon('star', 22);
       favBg.style.cssText = 'position:absolute;left:0;top:0;bottom:0;width:80px;background:var(--ok);display:flex;align-items:center;justify-content:center;font-size:1.375rem;border-radius:var(--r) 0 0 var(--r);transform:translateX(-100%);transition:transform .25s var(--spring)';
       entry.appendChild(favBg);
     }
@@ -75,7 +75,7 @@ function initSwipeDelete(containerEl, deleteCallback) {
           const allArrs = ['banks','cards','investments','sims','assets','expenses','emails','gadgets','digital','loans','cash','friends','vehicles'];
           for (const k of allArrs) {
             const item = (S[k]||[]).find(x => x.id === id);
-            if (item) { item.favorite = !item.favorite; Store.save(); Toast.show(item.favorite ? '⭐ Favorited' : 'Removed from favorites', 'success', 1500); break; }
+            if (item) { item.favorite = !item.favorite; Store.save(); Toast.show(item.favorite ? 'Added to favourites' : 'Removed from favourites', 'success', 1500); break; }
           }
         }
       } else {
@@ -92,7 +92,7 @@ function pullToRefresh(el, callback) {
   el._ptrInited = true;
   const ind = document.createElement('div');
   ind.className = 'ptr-indicator';
-  ind.textContent = '↻';
+  ind.innerHTML = VC.icon('refresh-cw', 18);
   el.style.position = 'relative';
   el.insertBefore(ind, el.firstChild);
   let startY = 0, pulling = false;
@@ -117,8 +117,7 @@ function pullToRefresh(el, callback) {
     el.style.transform = '';
     ind.style.top = '-44px';
     if (dy > 60) {
-      ind.textContent = '⟳';
-      setTimeout(() => { callback(); ind.textContent = '↻'; }, 300);
+      setTimeout(callback, 300);
     }
     setTimeout(() => { el.style.transition = ''; }, 400);
   }, {passive: true});
@@ -134,25 +133,31 @@ function showContextMenu(x, y, items) {
   overlay.addEventListener('click', () => overlay.remove());
   const menu = document.createElement('div');
   menu.className = 'ctx-menu';
-  const mw = 220, mh = items.length * 50;
+  menu.setAttribute('role', 'menu');
+  const back = document.activeElement;
+  overlay.addEventListener('keydown', (e) => {
+    const all = [...menu.querySelectorAll('button')], at = all.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.stopPropagation(); overlay.remove(); back?.focus?.({ preventScroll: true }); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); }
+  });
+  const mw = Math.max(256, menu.offsetWidth), mh = items.length * 49 + 10;
   const left = Math.min(x, window.innerWidth - mw - 12);
   const top = Math.min(y, window.innerHeight - mh - 12);
   menu.style.cssText = `left:${Math.max(8, left)}px;top:${Math.max(8, top)}px;`;
   menu.innerHTML = items.map((item, i) => {
-    const ic = item.ic && typeof VC !== 'undefined' && VC.icon
-      ? VC.icon(item.ic, 16)
-      : (item.icon || '');
-    return `<div class="ctx-menu-item${item.destructive ? ' destructive' : ''}" data-ci="${i}">
+    const ic = item.ic && typeof VC !== 'undefined' && VC.icon ? VC.icon(item.ic, 18) : (item.html || '');
+    return `<button type="button" role="menuitem" class="ctx-menu-item${item.destructive ? ' destructive' : ''}" data-ci="${i}">
       <span class="ctx-menu-ic">${ic}</span><span>${item.label}</span>
-    </div>`;
+    </button>`;
   }).join('');
   menu.addEventListener('click', e => {
     const el = e.target.closest('[data-ci]');
-    if (el) { _ctxMenuItems[+el.dataset.ci]?.action?.(); overlay.remove(); }
+    if (el) { const act = _ctxMenuItems[+el.dataset.ci]?.action; overlay.remove(); act?.(); }
     e.stopPropagation();
   });
   overlay.appendChild(menu);
   document.body.appendChild(overlay);
+  menu.querySelector('button')?.focus({ preventScroll: true });
 }
 
 function initLongPress(containerEl, buildItems) {

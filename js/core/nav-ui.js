@@ -18,108 +18,49 @@ function armSheetOverlay(overlay) {
   }
 }
 
-function moneySheetTile(m) {
-  const cnt = typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.filter(S[m.id]||[]).length : (S[m.id]||[]).length;
-  const badge = cnt > 0 ? '<span class="vc-sheet-tile-badge">'+cnt+'</span>' : '';
-  return '<button type="button" class="vc-sheet-tile" data-act="ActHelpers.closeSheetGoto(\'moneySheet\',\''+m.id+'\')"><span class="vc-icon-wrap vc-icon-wrap--sheet">'+VC.modIcon(m,22)+'</span><span class="vc-sheet-tile-label">'+m.n+'</span>'+badge+'</button>';
+/** The exact figure of a page, or how many records it holds. */
+function navValue(id) {
+  const i = typeof Ledger !== 'undefined' ? Ledger.info(id) : null;
+  if (i && i.n != null) return '<span class="vc-sheet-tile-badge sens">' + escHtml(U.money(i.n)) + '</span>';
+  const n = (S[id] || []).length;
+  return n ? '<span class="vc-sheet-tile-badge">' + n + '</span>' : '';
 }
 
-function openMoneySheet() {
-  document.getElementById('moneySheet')?.remove();
+function openHubSheet(id, title, groups) {
+  document.getElementById(id)?.remove();
   const overlay = document.createElement('div');
-  overlay.id = 'moneySheet';
+  overlay.id = id;
   overlay.className = 'vc-sheet-overlay';
   overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-label', 'Money');
+  overlay.setAttribute('aria-label', title);
   const ctx = typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.get() : 'ALL';
-  const ctxLabel = (ctx && ctx !== 'ALL') ? (' · ' + ctx) : '';
-  // Banking = liquid accounts & payment rails; Cashflow = obligations & money in/out
-  const banking = [
-    {id:'banks',ic:'bank',n:'Banks'},
-    {id:'cards',ic:'card',n:'Cards'},
-    {id:'cash',ic:'banknote',n:'Cash'},
-    {id:'payids',ic:'qr',n:'Handles'},
-  ].filter(m => isModOn(m.id));
-  const cashflow = [
-    {id:'loans',ic:'handshake',n:'Loans'},
-    {id:'expenses',ic:'repeat',n:'Expenses'},
-    {id:'bc',ic:'refresh-cw',n:'Circles'},
-    {id:'remits',ic:'send',n:'Remittances'},
-    {id:'giving',ic:'heart',n:'Giving'},
-  ].filter(m => isModOn(m.id));
-  const section = (label, items) => !items.length ? '' :
-    '<div class="vc-sheet-section">'+label+'</div>' +
-    '<div class="vc-sheet-grid">'+items.map(moneySheetTile).join('')+'</div>';
-  const body = (banking.length || cashflow.length)
-    ? section('Banking', banking) + section('Cashflow', cashflow)
-    : '<div style="text-align:center;padding:16px 8px"><div class="vc-ix-103">No money modules enabled.</div><button type="button" class="btn btn-p btn-sm" data-act="ActHelpers.closeSheetGotoModules(\'moneySheet\')">Enable in Settings →</button></div>';
-  overlay.innerHTML = '<div class="vc-sheet-panel">' +
-    '<div class="vc-sheet-handle" aria-hidden="true"></div>' +
-    '<div class="vc-sheet-kicker">Money' + ctxLabel + '</div>' +
-    body + '</div>';
+  const shown = groups.map(([label, items]) => [label, items.filter((m) => isModOn(m.id))]).filter((g) => g[1].length);
+  const body = shown.map(([label, items]) => (label ? '<h3 class="vc-sheet-section">' + label + '</h3>' : '') + '<div class="vc-sheet-grid">' +
+    items.map((m) => '<button type="button" class="vc-sheet-tile" data-act="ActHelpers.closeSheetGoto(\'' + id + '\',\'' + m.id + '\')"><span class="vc-icon-wrap vc-icon-wrap--sheet">' + VC.modIcon(m, 20) + '</span><span class="vc-sheet-tile-label">' + m.n + '</span>' + navValue(m.id) + '</button>').join('') + '</div>').join('') ||
+    '<p class="lg-none">Every page in this group is switched off.</p><button type="button" class="btn btn-g" data-act="ActHelpers.closeSheetGotoModules(\'' + id + '\')">Choose pages in Settings</button>';
+  overlay.innerHTML = '<div class="vc-sheet-panel"><div class="vc-sheet-handle" aria-hidden="true"></div>' +
+    '<h2 class="vc-sheet-kicker">' + title + (ctx && ctx !== 'ALL' ? ' in ' + escHtml(U.cname(ctx)) : '') + '</h2>' + body + '</div>';
   document.body.appendChild(overlay);
   armSheetOverlay(overlay);
+}
+
+// Banking = accounts and payment rails; Cashflow = obligations and money in and out
+function openMoneySheet() {
+  openHubSheet('moneySheet', 'Money', [
+    ['Banking', [{ id: 'banks', ic: 'bank', n: 'Banks' }, { id: 'cards', ic: 'card', n: 'Cards' }, { id: 'cash', ic: 'banknote', n: 'Cash' }, { id: 'payids', ic: 'qr', n: 'Payment handles' }]],
+    ['Cashflow', [{ id: 'loans', ic: 'handshake', n: 'Loans' }, { id: 'expenses', ic: 'repeat', n: 'Expenses' }, { id: 'bc', ic: 'refresh-cw', n: 'Savings circle (BC)' }, { id: 'remits', ic: 'send', n: 'Remittances' }, { id: 'giving', ic: 'heart', n: 'Giving' }]],
+  ]);
 }
 window.openMoneySheet = openMoneySheet;
 
+// Vehicles, metals and gadgets live under Property
 function openAssetsSheet() {
-  document.getElementById('assetsSheet')?.remove();
-  const overlay = document.createElement('div');
-  overlay.id = 'assetsSheet';
-  overlay.className = 'vc-sheet-overlay';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-label', 'Wealth');
-  const ctx = typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.get() : 'ALL';
-  const ctxLabel = (ctx && ctx !== 'ALL') ? (' · ' + ctx) : '';
-  // Wealth = holdings (vehicles/metals/gadgets live under Property — no duplicate tiles)
-  const items = [
-    {id:'investments',ic:'trending-up',n:'Investments'},
-    {id:'bonds',ic:'ticket',n:'Bonds'},
-    {id:'assets',ic:'layers',n:'Property'},
-  ].filter(m => isModOn(m.id));
-  overlay.innerHTML = '<div class="vc-sheet-panel">' +
-    '<div class="vc-sheet-handle" aria-hidden="true"></div>' +
-    '<div class="vc-sheet-kicker">Wealth' + ctxLabel + '</div>' +
-    '<div class="vc-sheet-grid vc-sheet-grid--4">' +
-    (items.length ? items.map(m => {
-      const cnt = typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.filter(S[m.id]||[]).length : (S[m.id]||[]).length;
-      const badge = cnt > 0 ? '<span class="vc-sheet-tile-badge">'+cnt+'</span>' : '';
-      return '<button type="button" class="vc-sheet-tile" data-act="ActHelpers.closeSheetGoto(\'assetsSheet\',\''+m.id+'\')"><span class="vc-icon-wrap vc-icon-wrap--sheet">'+VC.modIcon(m,22)+'</span><span class="vc-sheet-tile-label">'+m.n+'</span>'+badge+'</button>';
-    }).join('') : '<div class="vc-ix-186"><div class="vc-ix-103">No wealth modules enabled.</div><button type="button" class="btn btn-p btn-sm" data-act="ActHelpers.closeSheetGotoModules(\'assetsSheet\')">Enable in Settings →</button></div>') +
-    '</div></div>';
-  document.body.appendChild(overlay);
-  armSheetOverlay(overlay);
+  openHubSheet('assetsSheet', 'Wealth', [['', [{ id: 'investments', ic: 'trending-up', n: 'Investments' }, { id: 'bonds', ic: 'ticket', n: 'Bonds' }, { id: 'assets', ic: 'layers', n: 'Property' }]]]);
 }
 window.openAssetsSheet = openAssetsSheet;
 
 function openIdentitySheet() {
-  document.getElementById('identitySheet')?.remove();
-  const overlay = document.createElement('div');
-  overlay.id = 'identitySheet';
-  overlay.className = 'vc-sheet-overlay';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-label', 'Identity');
-  const ctx = typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.get() : 'ALL';
-  const ctxLabel = (ctx && ctx !== 'ALL') ? (' · ' + ctx) : '';
-  const items = [
-    {id:'documents',ic:'id-card',n:'Documents'},
-    {id:'sims',ic:'smartphone',n:'SIM Cards'},
-    {id:'emails',ic:'mail',n:'Emails'},
-    {id:'digital',ic:'key',n:'Digital'},
-    {id:'friends',ic:'user',n:'Contacts'},
-  ].filter(m => isModOn(m.id));
-  overlay.innerHTML = '<div class="vc-sheet-panel">' +
-    '<div class="vc-sheet-handle" aria-hidden="true"></div>' +
-    '<div class="vc-sheet-kicker">Identity' + ctxLabel + '</div>' +
-    '<div class="vc-sheet-grid vc-sheet-grid--4">' +
-    (items.length ? items.map(m => {
-      const cnt = typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.filter(S[m.id]||[]).length : (S[m.id]||[]).length;
-      const badge = cnt > 0 ? '<span class="vc-sheet-tile-badge">'+cnt+'</span>' : '';
-      return '<button type="button" class="vc-sheet-tile" data-act="ActHelpers.closeSheetGoto(\'identitySheet\',\''+m.id+'\')"><span class="vc-icon-wrap vc-icon-wrap--sheet">'+VC.modIcon(m,22)+'</span><span class="vc-sheet-tile-label">'+m.n+'</span>'+badge+'</button>';
-    }).join('') : '<div class="vc-ix-186"><div class="vc-ix-103">No identity modules enabled.</div><button type="button" class="btn btn-p btn-sm" data-act="ActHelpers.closeSheetGotoModules(\'identitySheet\')">Enable in Settings →</button></div>') +
-    '</div></div>';
-  document.body.appendChild(overlay);
-  armSheetOverlay(overlay);
+  openHubSheet('identitySheet', 'Identity', [['', [{ id: 'documents', ic: 'id-card', n: 'Documents' }, { id: 'sims', ic: 'smartphone', n: 'SIM cards' }, { id: 'emails', ic: 'mail', n: 'Emails' }, { id: 'digital', ic: 'key', n: 'Digital' }, { id: 'friends', ic: 'user', n: 'Contacts' }]]]);
 }
 window.openIdentitySheet = openIdentitySheet;
 
@@ -141,7 +82,7 @@ function openMore() {
   const vis = id => id === 'dashboard' || id === 'search' || id === 'settings' || id === 'backup' || id === 'security' || id === 'help' || isModOn(id);
   const navGroups = [
     { label:'Home', items:[
-      {id:'dashboard',n:'Dashboard'},{id:'family',n:'Family Vault'},
+      {id:'dashboard',n:'Wallet'},{id:'family',n:'Family'},
     ].filter(m => m.id === 'dashboard' || vis(m.id))},
     { label:'Banking', items:[
       {id:'banks',n:'Banks'},{id:'cards',n:'Cards'},{id:'cash',n:'Cash'},{id:'payids',n:'Payment Handles'},
@@ -150,7 +91,7 @@ function openMore() {
       {id:'investments',n:'Investments'},{id:'bonds',n:'Bonds'},{id:'assets',n:'Property'},
     ].filter(m => vis(m.id))},
     { label:'Cashflow', items:[
-      {id:'loans',n:'Loans'},{id:'expenses',n:'Expenses'},{id:'bc',n:'Savings Circles'},{id:'remits',n:'Remittances'},{id:'giving',n:'Giving'},
+      {id:'loans',n:'Loans'},{id:'expenses',n:'Expenses'},{id:'bc',n:'Savings circle (BC)'},{id:'remits',n:'Remittances'},{id:'giving',n:'Giving'},
     ].filter(m => vis(m.id))},
     { label:'Identity', items:[
       {id:'documents',n:'Documents'},{id:'sims',n:'SIM Cards'},{id:'emails',n:'Emails'},
@@ -168,7 +109,7 @@ function openMore() {
     ]},
   ].filter(g => g.items.length > 0);
   const bodyHtml = navGroups.map(group =>
-    '<div style="padding:14px 16px 4px"><div class="vc-sheet-section" style="margin-top:0">' + group.label + '</div>' +
+    '<div class="lg-more-group"><h3 class="vc-sheet-section">' + group.label + '</h3>' +
     '<div class="vc-sheet-grid">' +
     group.items.map(m =>
       '<button type="button" class="vc-sheet-tile" data-act="ActHelpers.closeSheetGoto(\'moreOverlay\',\'' + m.id + '\')">' +
@@ -177,11 +118,11 @@ function openMore() {
       '</button>'
     ).join('') +
     '</div></div>'
-  ).join('') + '<div style="height:24px"></div>';
+  ).join('');
   overlay.innerHTML =
     '<div class="vc-more-header">' +
-    '<div style="font-size:1rem;font-weight:800;color:var(--text)">Vault</div>' +
-    '<button type="button" data-act="ActHelpers.closeSheetGoto(\'moreOverlay\',\'\')" aria-label="Close" class="btn btn-g" style="background:none;border:none;color:var(--text3);font-size:1.625rem;min-width:44px;min-height:44px;line-height:1">×</button>' +
+    '<h2>All pages</h2>' +
+    '<button type="button" data-act="ActHelpers.closeSheetGoto(\'moreOverlay\',\'\')" aria-label="Close" class="icb">' + VC.icon('xmark', 20) + '</button>' +
     '</div>' +
     '<div class="vc-more-body">' +
     bodyHtml +
@@ -256,77 +197,27 @@ function saveTabPrefs(prefs) {
   localStorage.setItem('vo_tab_prefs', JSON.stringify(prefs));
 }
 
-function financeHomeTile(m) {
-  return `<button type="button" class="vc-ix-104" data-act="R.goto('${U.actId(m.id)}')">
-      <div class="vc-icon-wrap vc-ix-105">${VC.icon(m.ic, 22)}</div>
-      <div class="vc-ix-25">${m.label}</div>
-      <div class="vc-ix-106">${m.desc}</div>
-      <div class="vc-ix-107" aria-hidden="true">›</div>
-    </button>`;
-}
+const hubRow = (id, ic, label, one, many) => {
+  const n = (S[id] || []).length, i = typeof Ledger !== 'undefined' ? Ledger.info(id) : null;
+  return Ledger.row({ ic, t: label, s: n ? n + ' ' + (n === 1 ? one : many) : 'Nothing yet', v: i && i.n != null ? escHtml(U.money(i.n)) : '', sens: true, act: "R.goto('" + id + "')" });
+};
 
 function renderFinanceHome() {
   const b = document.getElementById('finance-home-body');
-  if (!b) return;
-  const ctxBar = typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.bar('finance-home') : '';
-  const hidden = getTabPrefs().hiddenFinance || [];
-  const vis = (m) => !hidden.includes(m.id) && isModOn(m.id);
-  const banking = [
-    {id:'banks',ic:'bank',label:'Banks',desc:(S.banks||[]).length+' accounts'},
-    {id:'cards',ic:'card',label:'Cards',desc:(S.cards||[]).length+' cards'},
-    {id:'cash',ic:'banknote',label:'Cash',desc:(S.cash||[]).length+' entries'},
-    {id:'payids',ic:'qr',label:'Payment Handles',desc:(S.payids||[]).length+' handles'},
-  ].filter(vis);
-  const cashflow = [
-    {id:'loans',ic:'handshake',label:'Loans',desc:(S.loans||[]).length+' loans'},
-    {id:'expenses',ic:'repeat',label:'Expenses',desc:(S.expenses||[]).length+' entries'},
-    {id:'bc',ic:'refresh-cw',label:(typeof BCModule!=='undefined'&&BCModule.localName?BCModule.localName().plural:'Savings Circles'),desc:(S.bc||[]).length+' circles'},
-    {id:'remits',ic:'send',label:'Remittances',desc:(S.remits||[]).length+' transfers'},
-    {id:'giving',ic:'heart',label:'Giving',desc:(S.giving||[]).length+' entries'},
-  ].filter(vis);
-  const section = (label, mods) => !mods.length ? '' :
-    `<div style="padding:16px 16px 0"><div class="vc-ix-187">${label}</div>` +
-    `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${mods.map(financeHomeTile).join('')}</div></div>`;
-  b.innerHTML = ctxBar + section('Banking', banking) + section('Cashflow', cashflow) + '<div style="height:16px"></div>';
+  if (b) Wallet.money(b);
 }
 
 function renderVaultHome() {
   const b = document.getElementById('vault-home-body');
-  if (!b) return;
-  const modules = [
-    {id:'documents',ic:'id-card',label:'Documents',desc:(S.documents||[]).length+' docs'},
-    {id:'digital',ic:'key',label:'Digital',desc:'Accounts & subscriptions'},
-    {id:'emails',ic:'mail',label:'Emails',desc:(S.emails||[]).length+' identities'},
-    {id:'sims',ic:'smartphone',label:'SIM Cards',desc:(S.sims||[]).length+' SIMs'},
-    {id:'friends',ic:'user',label:'Contacts',desc:(S.friends||[]).length+' contacts'},
-  ];
-  b.innerHTML = '<div class="vc-ix-188">' +
-    modules.map(m => `<button type="button" class="vc-ix-104" data-act="R.goto('${U.actId(m.id)}')">
-      <div class="vc-icon-wrap vc-ix-105">${VC.icon(m.ic, 22)}</div>
-      <div class="vc-ix-25">${m.label}</div>
-      <div class="vc-ix-106">${m.desc}</div>
-      <div class="vc-ix-107" aria-hidden="true">›</div>
-    </button>`).join('') + '</div>';
+  if (b) Wallet.papers(b);
 }
 
 function renderAssetsHome() {
   const b = document.getElementById('assets-home-body');
   if (!b) return;
-  const vehicleCount = (S.assets || []).filter(a => a.assetType === 'vehicle').length;
-  const metalCount = (S.assets || []).filter(a => a.assetType === 'precious_metals' || a.assetType === 'precious').length;
-  // Wealth hub — one tile per module (filters live inside Property)
-  const modules = [
-    {id:'investments',ic:'trending-up',label:'Investments',desc:(S.investments||[]).length+' positions'},
-    {id:'bonds',ic:'ticket',label:'Bonds & Savings',desc:(S.bonds||[]).length+' holdings'},
-    {id:'assets',ic:'layers',label:'Property',desc:(S.assets||[]).length+' items'+(vehicleCount||metalCount?' · inc. vehicles & metals':'')},
-  ].filter(m => isModOn(m.id));
-  b.innerHTML = '<div class="vc-ix-188">' +
-    modules.map(m => `<button type="button" class="vc-ix-104" data-act="R.goto('${U.actId(m.id)}')">
-      <div class="vc-icon-wrap vc-ix-105">${VC.icon(m.ic, 22)}</div>
-      <div class="vc-ix-25">${m.label}</div>
-      <div class="vc-ix-106">${m.desc}</div>
-      <div class="vc-ix-107" aria-hidden="true">›</div>
-    </button>`).join('') + '</div>';
+  // Vehicles, metals and gadgets are filters inside Property
+  b.innerHTML = [['investments', 'trending-up', 'Investments', 'holding', 'holdings'], ['bonds', 'ticket', 'Bonds and savings', 'holding', 'holdings'], ['assets', 'layers', 'Property', 'item, with vehicles and metals', 'items, with vehicles and metals']]
+    .filter((r) => isModOn(r[0])).map((r) => hubRow(...r)).join('');
 }
 
 function renderHomeModules() {
@@ -361,9 +252,8 @@ function buildNav() {
     SMART_DB.banks.sort((a, b) => (a.country === uc ? 0 : 1) - (b.country === uc ? 0 : 1));
   }
   const active = ALL_MODULES.filter(m => isModOn(m.id));
-  const extras = [{ id:'settings', n:'Settings', ic:'settings' }, { id:'trash', n:'Trash', ic:'trash' }, { id:'reminders', n:'Reminders', ic:'bell' }, { id:'sync', n:'Sync', ic:'sync' }];
   const appVer = (typeof window !== 'undefined' && window.VER) || (typeof VER !== 'undefined' ? VER : (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '4.8.2'));
-  const navKey = active.map(m => m.id).sort().join(',') + '|' + (S.user?.country || '') + '|' + appVer + '|nav-v4';
+  const navKey = active.map(m => m.id).sort().join(',') + '|' + (S.user?.country || '') + '|' + appVer + '|nav-v5';
   const sbNav = document.getElementById('sbNav');
   const btabs = document.getElementById('btabs');
   if (sbNav && btabs && navKey === buildNav._cacheKey && sbNav.children.length) {
@@ -372,68 +262,16 @@ function buildNav() {
   }
   buildNav._cacheKey = navKey;
 
-  const groups = {
-    Family:   'Family',
-    Banking:  'Banking',
-    Wealth:   'Wealth',
-    Cashflow: 'Cashflow',
-    Identity: 'Identity',
-    Planning: 'Planning',
-    Tools:    'Tools',
-  };
-  const groupOrder = ['Family', 'Banking', 'Wealth', 'Cashflow', 'Identity', 'Planning', 'Tools'];
-  const grouped = {};
-  active.forEach(m => { if (!grouped[m.group]) grouped[m.group] = []; grouped[m.group].push(m); });
-
-  let sbHTML = `<button type="button" class="ni${S.currentPage === 'dashboard' ? ' on' : ''}" data-pg="dashboard"><span class="ni-ic" aria-hidden="true">${VC.icon('chart', 18)}</span><span class="ni-txt">Dashboard</span></button>`;
-  groupOrder.forEach((grp) => {
-    const label = groups[grp];
-    if (!grouped[grp] || !grouped[grp].length) return;
-    sbHTML += `<div style="font-size:0.6875rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);padding:12px 14px 4px" role="separator" aria-label="${label}">${label}</div>`;
-    sbHTML += grouped[grp].filter(m => !!document.getElementById('pg-' + m.id)).map(m =>
-      `<button type="button" class="ni${S.currentPage === m.id ? ' on' : ''}" data-pg="${escAttr(U.actId(m.id))}"><span class="ni-ic" aria-hidden="true">${VC.modIcon(m, 18)}</span><span class="ni-txt">${m.n}</span></button>`
-    ).join('');
-  });
-  sbHTML += `<div style="height:1px;background:var(--border);margin:8px 14px" role="separator"></div>`;
-  const activeModIds = new Set(active.map(m => m.id));
-  sbHTML += extras.filter(m => !activeModIds.has(m.id)).map(m =>
-    `<button type="button" class="ni${S.currentPage === m.id ? ' on' : ''}" data-pg="${escAttr(U.actId(m.id))}"><span class="ni-ic" aria-hidden="true">${VC.modIcon(m, 18)}</span><span class="ni-txt">${m.n}</span></button>`
-  ).join('');
-  document.getElementById('sbNav').innerHTML = sbHTML;
+  Wallet.nav();
 
   const nameEl = document.getElementById('sbUser');
   if (nameEl) nameEl.textContent = (S.user.name || 'User') + ' · v' + appVer;
 
-  const bankingPages = new Set(['banks','cards','cash','payids','loans','expenses','bc','remits','giving','finance-home']);
-  const wealthPages = new Set(['investments','bonds','assets','vehicles','gadgets','gold','assets-home']);
-  const identityPages = new Set(['documents','sims','emails','digital','friends','vault-home']);
-
-  document.getElementById('btabs').setAttribute('role', 'tablist');
-  document.getElementById('btabs').setAttribute('aria-label', 'Main navigation');
-  document.getElementById('btabs').innerHTML =
-    `<button type="button" class="ti${S.currentPage === 'dashboard' || S.currentPage === 'family' ? ' on' : ''}" role="tab" aria-selected="${S.currentPage === 'dashboard' || S.currentPage === 'family'}" aria-label="Home" data-act="R.goto('dashboard')"><span class="ti-ic" aria-hidden="true">${VC.icon('home', 20)}</span><span>Home</span></button>` +
-    `<button type="button" class="ti${bankingPages.has(S.currentPage) ? ' on' : ''}" role="tab" aria-selected="${bankingPages.has(S.currentPage)}" aria-label="Money" data-act="openMoneySheet()"><span class="ti-ic" aria-hidden="true">${VC.icon('wallet', 20)}</span><span>Money</span></button>` +
-    `<button type="button" class="ti${wealthPages.has(S.currentPage) ? ' on' : ''}" role="tab" aria-selected="${wealthPages.has(S.currentPage)}" aria-label="Wealth" data-act="openAssetsSheet()"><span class="ti-ic" aria-hidden="true">${VC.icon('trending-up', 20)}</span><span>Wealth</span></button>` +
-    `<button type="button" class="ti${identityPages.has(S.currentPage) ? ' on' : ''}" role="tab" aria-selected="${identityPages.has(S.currentPage)}" aria-label="Identity" data-act="openIdentitySheet()"><span class="ti-ic" aria-hidden="true">${VC.icon('id-card', 20)}</span><span>Identity</span></button>` +
-    `<button type="button" class="ti" role="tab" aria-selected="false" aria-label="More options" data-act="openMore()"><span class="ti-ic" aria-hidden="true">${VC.icon('more', 20)}</span><span>More</span></button>`;
-
-  const modMap = { banks:'Banks', cards:'Cards', investments:'Inv', cash:'Cash', loans:'Loans', friends:'Friends', sims:'Sims', assets:'Assets', expenses:'Exp', emails:'Emails', gadgets:'Gadgets', digital:'Digital', vehicles:'Vehicles', trash:'Trash' };
-  const quickAdds = [
-    { id: 'cash', icon: 'banknote', label: 'Cash', obj: 'Cash' },
-    { id: 'loans', icon: 'handshake', label: 'Loan', obj: 'Loans' },
-    { id: 'banks', icon: 'bank', label: 'Bank', obj: 'Banks' },
-    { id: 'cards', icon: 'card', label: 'Card', obj: 'Cards' },
-  ].filter(q => isModOn(q.id) && document.getElementById('pg-' + q.id));
-  const fabItems = [
-    ...quickAdds.map(q => `<button type="button" class="fmi" role="menuitem" data-act="${q.obj}.openAdd();FAB.close()">${VC.icon(q.icon, 16)} Add ${q.label}</button>`),
-    '<button type="button" class="fmi" role="menuitem" data-act="SmartAdd.open();FAB.close()">'+VC.icon('sparkles', 16)+' Smart Add</button>',
-    '<button type="button" class="fmi" role="menuitem" data-act="AIImport.openImportModal();FAB.close()">'+VC.icon('download', 16)+' Smart Import</button>',
-    '<button type="button" class="fmi" role="menuitem" data-act="CMD.open();FAB.close()">'+VC.icon('search', 16)+' Search Everything</button>',
-    '<button type="button" class="fmi" role="menuitem" data-act="R.goto(\'alerts\');FAB.close()">'+VC.icon('bell', 16)+' Alerts</button>',
-    '<button type="button" class="fmi" role="menuitem" data-act="R.goto(\'timeline\');FAB.close()">'+VC.icon('calendar', 16)+' Timeline</button>',
-    '<button type="button" class="fmi" role="menuitem" data-act="R.goto(\'settings\');FAB.close()">'+VC.icon('settings', 16)+' Settings</button>',
-    '<button type="button" class="fmi" role="menuitem" data-act="R.lock();FAB.close()">'+VC.icon('lock', 16)+' Lock Vault</button>'
-  ];
+  // Only things that can go in the wallet; everything else has its own word elsewhere
+  const add = [['cards', 'Card', 'Cards.openAdd()'], ['documents', 'Passport, ID or paper', 'Wallet.openDocs()'], ['sims', 'SIM', 'Sims.openAdd()'], ['assets', 'Car or property', 'Assets.openAdd()'],
+    ['banks', 'Bank account', 'Banks.openAdd()'], ['cash', 'Cash', 'Cash.openAdd()'], ['loans', 'Loan', 'Loans.openAdd()'], ['friends', 'Contact', 'Friends.openAdd()']].filter((q) => isModOn(q[0]));
+  add.push(['', 'Describe it in words', 'SmartAdd.open()'], ['', 'Read a photo or file', 'AIImport.openImportModal()']);
+  const fabItems = add.map(([, t, act]) => `<button type="button" class="fmi" role="menuitem" data-act="${act};FAB.close()">${t}</button>`);
   const fabMenu = document.getElementById('fabMenu');
   if (fabMenu) {
     fabMenu.innerHTML = fabItems.join('');
@@ -448,23 +286,8 @@ function buildNav() {
 }
 
 function patchNavActiveState() {
-  const page = S.currentPage;
-  document.querySelectorAll('#sbNav .ni[data-pg]').forEach(el => {
-    const on = el.dataset.pg === page;
-    el.classList.toggle('on', on);
-    if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
-  });
-  const bankingPages = new Set(['banks','cards','cash','payids','loans','expenses','bc','remits','giving','finance-home']);
-  const wealthPages = new Set(['investments','bonds','assets','vehicles','gadgets','gold','assets-home']);
-  const identityPages = new Set(['documents','sims','emails','digital','friends','vault-home']);
-  const tabs = document.getElementById('btabs');
-  if (!tabs) return;
-  const ti = tabs.querySelectorAll('.ti');
-  if (ti[0]) ti[0].classList.toggle('on', page === 'dashboard' || page === 'family');
-  if (ti[1]) ti[1].classList.toggle('on', bankingPages.has(page));
-  if (ti[2]) ti[2].classList.toggle('on', wealthPages.has(page));
-  if (ti[3]) ti[3].classList.toggle('on', identityPages.has(page));
-  ti.forEach(el => el.setAttribute('aria-selected', el.classList.contains('on') ? 'true' : 'false'));
+  if (typeof Ledger !== 'undefined') Ledger.sync(true);
+  if (typeof Wallet !== 'undefined') Wallet.nav();
 }
 
 // ===================== SMART ADD (offline pattern detection) =====================

@@ -7,10 +7,10 @@
 Personal vault — encrypted offline finance, identity, family vault. PK/UK/UAE expat finance. **100% free** consumer PWA. World catalogs cover 205 countries (banks, SIMs, brokers, cards, subscriptions, emails, cities) with build-time logo pipeline.
 
 ## Facts
-**Version:** 5.5.3
+**Version:** 5.6.0
 **Live:** https://shamikhahmed.github.io/VaultCap
 **Repo:** https://github.com/shamikhahmed/VaultCap
-**Stack:** Vanilla JS → `dist/vaultcap.boot.js` (lock/onboard) + lazy `dist/vaultcap.app.js` / VaultLazy modules. PIN-first unlock + recovery/backup keys + `.vos`. CSP `script-src 'self'` via `Act`/`data-act*`. Playwright e2e + XSS audit. Design: `css/design/*` + Halo (`css/halo.css`) + `DESIGN.md`.
+**Stack:** Vanilla JS → `dist/vaultcap.boot.js` (lock/onboard) + lazy `dist/vaultcap.app.js` / VaultLazy modules. PIN-first unlock + recovery/backup keys + `.vos`. CSP `script-src 'self'` via `Act`/`data-act*`. Playwright e2e + XSS audit. Design: `css/design/*`, then `css/ledger.css` (the look, loaded last) + `DESIGN.md`.
 **Data:** Encrypted IndexedDB; no required cloud/accounts.
 
 ## Run & verify
@@ -27,7 +27,7 @@ npm run test:e2e
 - `js/modules/` — feature modules
 - `assets/data/world-*.min.json` — offline world catalogs (precached by SW)
 - `dist/vaultcap.boot.js` + `dist/vaultcap.app.js` via `npm run build:js` (`js/bundle-boot-order.json` / `js/bundle-app-order.json`); `vaultcap.bundle.js` aliases boot for probes
-- SW `sw-v51.js` cache `vaultcap-v113` (must match `VERSION.json` `swCache`)
+- SW `sw-v51.js` cache `vaultcap-v126` (must match `VERSION.json` `swCache`)
 - `.github/workflows/` — ci.yml + pages.yml
 - Leave `VaultProfiles.switch()` full reload as-is (owner decision)
 
@@ -48,7 +48,7 @@ Zero-knowledge lock unchanged. Runtime logos stay same-origin / bundled — no G
 
 ## Motion
 - Cap kit tokens: `--cap-dur-fast|base|slow|reveal`, `--cap-ease*` in `css/tokens.css`
-- Splash / Halo / `js/motion.js` read those tokens; `prefers-reduced-motion` skips splash + entrance motion
+- The splash reads those tokens; the lock dial (`js/core/vault-dial.js`) turns once on lock and unlock; `prefers-reduced-motion` stills both
 - **No** pin-scrub / GSAP ScrollTrigger in product UI (marketing film lives in `cap-motion`, not the PWA)
 
 ## Cap Standard status (2026-11-26)
@@ -56,7 +56,7 @@ Zero-knowledge lock unchanged. Runtime logos stay same-origin / bundled — no G
 |---|---|
 | Docs pack | ✅ (this file + CHANGELOG + README + brain note) |
 | Screen gallery | ✅ Wave 1 real regen 2026-11-26 00:56 PKT (89 screens / ~6.7m) — see `docs/screenshots/README.md` |
-| Version discipline | ✅ 5.5.3 / vaultcap-v113 |
+| Version discipline | ✅ 5.6.0 / vaultcap-v126 |
 | QA / e2e | ✅ |
 | CI gate | ✅ |
 | PWA polish | ✅ |

@@ -14,13 +14,13 @@ const Friends = {
     const cur = S.user?.currency || 'PKR';
     const sm = document.getElementById('friendSummary');
     if (sm && allFriends.length > 0) {
-      sm.innerHTML = `<div class="widget vc-ix-9"><div class="vc-ix-224"><div class="vc-ix-225"><div class="vc-ix-24">Friends</div><div style="font-size:1.375rem;font-weight:800">${allFriends.length}</div></div><div class="vc-ix-225"><div class="vc-ix-24">They owe me</div><div class="sens vc-ix-210">${U.fmtCur(owedToYou, cur)}</div></div><div style="flex:1;text-align:center;padding:10px 0"><div class="vc-ix-24">I owe them</div><div style="font-size:1rem;font-weight:700;color:var(--err)" class="sens">${U.fmtCur(youOwe, cur)}</div></div></div></div>`;
+      sm.innerHTML = owedToYou || youOwe ? `<dl class="lg-defs"><div><dt>They owe you</dt><dd class="sens">${U.fmtCur(owedToYou, cur)}</dd></div><div><dt>You owe them</dt><dd class="sens">${U.fmtCur(youOwe, cur)}</dd></div></dl>` : '';
     } else if (sm) { sm.innerHTML = ''; }
     const q = (document.getElementById('friendQ')?.value || '').toLowerCase();
     const data = allFriends.filter(f => !q || JSON.stringify(f).toLowerCase().includes(q))
       .slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     if (!data.length) {
-      el.innerHTML = `<div class="empty-ios"><div class="ei-ic">${VC.icon('users', 32)}</div><div class="ei-title">No Friends Yet</div><div class="ei-sub">Add people you share loans with or just keep as contacts</div><button type="button" class="btn btn-p" data-act="Friends.openAdd()">Add Friend</button></div>`;
+      el.innerHTML = `<div class="empty-ios"><div class="ei-ic">${VC.icon('users', 32)}</div><div class="ei-title">No contacts yet</div><div class="ei-sub">Add people you share loans with or just keep as contacts</div><button type="button" class="btn btn-p" data-act="Friends.openAdd()">+ Add contact</button></div>`;
       return;
     }
     el.innerHTML = data.map(f => {
@@ -30,7 +30,7 @@ const Friends = {
     }).join('');
   },
   openAdd() {
-    Modal.open('Add Friend', this.form(), `<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" data-act="Friends.save()">Save</button>`);
+    Modal.open('Add contact', this.form(), `<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" data-act="Friends.save()">Save</button>`);
   },
   form(f = {}) {
     return `<div class="fg"><label class="fl">Name *</label><input class="inp" id="ff-name" value="${escAttr(f.name || '')}" placeholder="Full name"></div>
@@ -67,7 +67,7 @@ const Friends = {
   },
   edit(id) {
     const f = (S.friends || []).find(x => x.id === id); if (!f) return;
-    Modal.open('Edit Friend', this.form(f), `<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-d btn-sm" data-act="Friends.del('${U.actId(id)}',true)">Delete</button><button type="button" class="btn btn-p" data-act="Friends.save('${U.actId(id)}')">Update</button>`);
+    Modal.open('Edit contact', this.form(f), `<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-d btn-sm" data-act="Friends.del('${U.actId(id)}',true)">Delete</button><button type="button" class="btn btn-p" data-act="Friends.save('${U.actId(id)}')">Update</button>`);
   },
   async del(id, fm = false) {
     if (!await window.__vos_confirm('Move to Trash?')) return;

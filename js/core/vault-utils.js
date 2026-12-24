@@ -30,37 +30,25 @@ const U = {
   actId,
   /** Generates a unique entity ID prefixed with 'i' using timestamp and random suffix. */
   id:       () => (typeof IdPolicy !== 'undefined' ? IdPolicy.newId() : ('i' + Date.now() + Math.random().toString(36).slice(2, 5))),
-  flag:     c  => COUNTRIES.find(x => x.c === c)?.f || '🌐',
   cname:    c  => COUNTRIES.find(x => x.c === c)?.n || c,
   phone:    c  => COUNTRIES.find(x => x.c === c)?.p || '+0',
   fmt:      n  => new Intl.NumberFormat().format(n || 0),
   curSym:   c  => CUR_SYM[(c || 'GBP').toUpperCase()] || ((c || 'GBP').toUpperCase() + ' '),
-  /** Formats a base-PKR value into the user's display currency with K/M suffix. */
-  /** Formats a value already in display currency (not PKR base). */
-  fmtDisplay(n, cur) {
+  /** Exact amount in its own currency: sign, symbol, grouped digits, and pence where the currency has them. */
+  money(n, cur) {
     cur = (cur || (typeof S !== 'undefined' && S.user && S.user.currency) || 'GBP').toUpperCase();
-    const val = Math.abs(Math.round(n || 0));
-    const sym = U.curSym(cur);
-    if (val >= 1000000) return sym + (val / 1000000).toFixed(2).replace(/\.?0+$/, '') + 'M';
-    if (val >= 1000) return sym + (val / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
-    return sym + val.toLocaleString();
+    n = +n || 0;
+    const whole = /^(PKR|JPY|KRW|VND|IDR|CLP|ISK|UGX|XAF|XOF|PYG|RWF|KMF|GNF|DJF|BIF|VUV|XPF)$/.test(cur);
+    const coin = /^(BTC|ETH|USDT)$/.test(cur);
+    const digits = Math.abs(n).toLocaleString('en-US', whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: coin ? 8 : 2 });
+    return (n < 0 && /[1-9]/.test(digits) ? '−' : '') + U.curSym(cur) + digits;
   },
+  /** Exact amount already in the display currency; the sign is left to the caller. */
+  fmtDisplay: (n, cur) => U.money(Math.abs(n || 0), cur),
+  /** Exact display-currency amount from a PKR-base value. */
   fmtCur(pkr, cur) {
     cur = (cur || (typeof S !== 'undefined' && S.user && S.user.currency) || 'GBP').toUpperCase();
-    const val = typeof CurrencyEngine !== 'undefined'
-      ? Math.round(CurrencyEngine.fromBase(pkr || 0, cur))
-      : Math.round(pkr || 0);
-    const sym = U.curSym(cur);
-    if (cur === 'PKR') return sym + U.fmtPKR(val);
-    if (val >= 1000000) return sym + (val / 1000000).toFixed(2).replace(/\.?0+$/, '') + 'M';
-    if (val >= 1000) return sym + (val / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
-    return sym + val.toLocaleString();
-  },
-  fmtPKR(n) {
-    n = Math.abs(Math.round(n || 0));
-    if (n >= 10000000) return (n / 10000000).toFixed(2).replace(/\.?0+$/, '') + ' Cr';
-    if (n >= 100000)   return (n / 100000).toFixed(2).replace(/\.?0+$/, '') + ' L';
-    return new Intl.NumberFormat('en-PK').format(n);
+    return U.money(typeof CurrencyEngine !== 'undefined' ? CurrencyEngine.fromBase(pkr || 0, cur) : pkr, cur);
   },
   expSt(e) {
     if (!e) return 'ok';
@@ -83,46 +71,84 @@ const U = {
   },
   /** Home country: the user's own, else the device region, else US. Never a hard-coded market. */
   homeCC:      () => (S.user && S.user.country) || ((((typeof navigator !== 'undefined' && navigator.language) || '').match(/-([A-Z]{2})$/i) || [])[1] || 'US').toUpperCase(),
-  countries:   (sel) => { const h = sel || U.homeCC(); return COUNTRIES.map(c => `<option value="${c.c}"${c.c === h ? ' selected' : ''}>${c.f} ${c.n}</option>`).join(''); },
+  countries:   (sel) => { const h = sel || U.homeCC(); return COUNTRIES.map(c => `<option value="${c.c}"${c.c === h ? ' selected' : ''}>${c.n}</option>`).join(''); },
   /** Currency options with the user's own currency pre-selected (list is alphabetical, so the first entry must never be the default). */
   currencies:  (sel) => { const h = (sel || (typeof S !== 'undefined' && S.user && S.user.currency) || (typeof countryCurrency === 'function' ? countryCurrency(U.homeCC()) : 'USD')).toUpperCase(); return CURRENCIES.map(c => `<option value="${c}"${c === h ? ' selected' : ''}>${c}</option>`).join(''); },
-  /** Bank suggestions for a country: curated BANKS_DB first, then the lazy-loaded
-      world catalog (js/core/world-catalog.js) for every other country. */
-  bankOpts:    cc => {
-    const base = cc ? BANKS_DB.filter(b => b.c === cc || b.c === 'OTHER') : BANKS_DB;
-    const W = typeof WorldBanks !== 'undefined' ? WorldBanks : null;
-    return (W ? WorldCatalog.merge(base, W, cc) : base).map(b => `<option value="${U.esc(b.n)}">`).join('');
+  /** Countries the person chose: home first, then S.user.secondaryCountries. `extra` (a record's own
+      country, or the one picked in the form) goes to the front so its entries are never missing. */
+  pickCountries: (extra) => [...new Set([extra, U.homeCC(), ...((S.user && S.user.secondaryCountries) || [])].filter(c => c && c !== 'OTHER' && c !== 'ALL'))],
+  /** Country choices limited to those countries, ending with "Another country…". */
+  countriesScoped: (sel) => {
+    // Nobody has chosen a country yet: there is nothing to narrow to.
+    if (!S.user || (!S.user.country && !(S.user.secondaryCountries || []).length)) return U.countries(sel || U.homeCC());
+    const own = U.pickCountries(sel), h = sel || U.homeCC();
+    const known = own.filter(c => COUNTRIES.some(x => x.c === c));
+    if (sel === 'OTHER') known.push('OTHER');
+    return known.map(c => `<option value="${U.esc(c)}"${c === h ? ' selected' : ''}>${U.esc(U.cname(c))}</option>`).join('') + '<option value="__all__">Another country…</option>';
   },
-  /** Card issuers / products: curated CARDS_DB, then the country's issuers + global networks. */
-  cardOpts:    cc => {
-    const base = CARDS_DB.map(c => ({ n: c.n }));
-    const W = typeof WorldCards !== 'undefined' ? WorldCards : null;
-    return (W && cc ? WorldCatalog.merge(base, W, cc) : base).map(b => `<option value="${U.esc(b.n)}">`).join('');
+  /** Sets a country <select>, adding the choice when a scoped list does not hold it (a record from elsewhere). */
+  setCC: (id, cc) => {
+    const el = document.getElementById(id);
+    if (!el || !cc) return;
+    if (![...el.options].some(o => o.value === cc)) el.insertAdjacentHTML('afterbegin', `<option value="${U.esc(cc)}">${U.esc(U.cname(cc))}</option>`);
+    el.value = cc;
+    el.dataset.prev = cc;
   },
-  /** Brokers / investment platforms: curated BROKERS_DB, then the country's platforms + global ones. */
-  brokerOpts:  cc => {
-    const base = BROKERS_DB.map(n => ({ n }));
-    const W = typeof WorldBrokers !== 'undefined' ? WorldBrokers : null;
-    return (W ? WorldCatalog.merge(base, W, cc) : base).map(b => `<option value="${U.esc(b.n)}">`).join('');
+  /** Handles "Another country…" in a scoped <select>: keeps the previous choice and asks for one, for this record
+      only. Returns the country now selected, or '' while asking; picking one sends a new change event. */
+  ccPicked: (el) => {
+    if (el.value !== '__all__') { el.dataset.prev = el.value; return el.value; }
+    const keep = el.dataset.prev || (el.querySelector('option[selected]') || {}).value || U.homeCC();
+    el.value = keep;
+    Wallet.askCountry({ quiet: true, add: true }).then(c => { if (c && el.isConnected) { U.setCC(el.id, c); el.dispatchEvent(new Event('change', { bubbles: true })); } });
+    return '';
   },
-  /** SIM carriers for a country: curated NETWORKS_DB, then world carriers + global eSIMs. */
-  netOpts:     cc => {
-    const base = cc ? NETWORKS_DB.filter(n => n.c === cc || n.c === 'OTHER') : NETWORKS_DB;
-    const W = typeof WorldCarriers !== 'undefined' ? WorldCarriers : null;
-    return (W ? WorldCatalog.merge(base, W, cc) : base).map(n => `<option value="${U.esc(n.n)}">`).join('');
+  /** Entries for one picker as {n, c}. cc: nothing → the countries the person chose; a code or list → those;
+      'ALL' → every country; '' → the short built-in list. Global services ('OTHER') always stay. */
+  pickRows: (kind, cc) => {
+    const cur = (list, get) => list.map(x => { const n = get(x); return (LOOKUP_CC[n] || ['OTHER']).map(c => ({ n, c })); }).flat();
+    const smart = k => (typeof SMART_DB !== 'undefined' && SMART_DB[k] ? SMART_DB[k].map(x => ({ n: x.name, c: x.country || 'OTHER' })) : []);
+    const src = {
+      bank:   () => [BANKS_DB.concat(smart('banks')), typeof WorldBanks !== 'undefined' && WorldBanks],
+      card:   () => [cur(CARDS_DB, c => c.n).concat(smart('cards')), typeof WorldCards !== 'undefined' && WorldCards],
+      broker: () => [cur(BROKERS_DB, n => n), typeof WorldBrokers !== 'undefined' && WorldBrokers],
+      sub:    () => [cur(SUBS_DB, s => s.n), typeof WorldSubs !== 'undefined' && WorldSubs],
+      net:    () => [NETWORKS_DB.concat((typeof SMART_DB !== 'undefined' && SMART_DB.sims || []).filter(x => x.country).map(x => ({ n: x.network, c: x.country }))), typeof WorldCarriers !== 'undefined' && WorldCarriers],
+      dig:    () => [cur(COMMON_SERVICES.concat(DIGITAL_SVCS), n => n), typeof WorldSubs !== 'undefined' && WorldSubs],
+    }[kind];
+    if (!src) return [];
+    const [base, world] = src();
+    if (world && !world.rows) world.load();
+    const all = cc === '' ? base : base.concat(((world && world.rows) || []).map(r => ({ n: r[0], c: r[1] })));
+    const want = cc === undefined ? U.pickCountries() : Array.isArray(cc) ? cc : [cc];
+    const order = cc === 'ALL' || cc === '' ? null : new Map([...want, 'OTHER'].map((c, i) => [c, i]));
+    const seen = new Set(), out = [];
+    for (const r of all) {
+      const k = r.n.toLowerCase() + (order ? '' : '|' + r.c);
+      if ((order && !order.has(r.c)) || seen.has(k)) continue;
+      seen.add(k); out.push(r);
+    }
+    return order ? out.sort((a, b) => order.get(a.c) - order.get(b.c)) : out;
   },
-  /** Subscriptions / streaming: curated SUBS_DB, then country locals + global OTHER. */
-  subOpts:     cc => {
-    const base = SUBS_DB.map(s => ({ n: s.n }));
-    const W = typeof WorldSubs !== 'undefined' ? WorldSubs : null;
-    return (W ? WorldCatalog.merge(base, W, cc || U.homeCC()) : base).map(b => `<option value="${U.esc(b.n)}">`).join('');
+  /** <option>s for a picker; the country is shown beside the name once more than one is in play. */
+  pickOpts:    (kind, cc) => {
+    const rows = U.pickRows(kind, cc);
+    const multi = new Set(rows.map(r => r.c).filter(c => c !== 'OTHER')).size > 1;
+    const names = {};
+    return rows.map(r => {
+      const c = multi && r.c !== 'OTHER' ? (names[r.c] || (names[r.c] = U.esc(U.cname(r.c)))) : '';
+      return `<option value="${U.esc(r.n)}"${c ? ` label="${c}"` : ''}>`;
+    }).join('');
   },
-  /** Digital accounts / social: curated COMMON_SERVICES, then world subs (social/saas) + OTHER. */
-  digOpts:     cc => {
-    const base = COMMON_SERVICES.map(n => ({ n }));
-    const W = typeof WorldSubs !== 'undefined' ? WorldSubs : null;
-    return (W ? WorldCatalog.merge(base, W, cc || U.homeCC()) : base).map(b => `<option value="${U.esc(b.n)}">`).join('');
-  },
+  /** <datalist> that ComboPicker keeps scoped to the chosen countries, never anyone else's. */
+  pickList:    (id, kind, cc) => `<datalist id="${id}" data-pick="${kind}" data-cc="${U.esc(cc || '')}">${U.pickOpts(kind, U.pickCountries(cc))}</datalist>`,
+  /** Banks, cards, brokers, subscriptions and wallets/services. No argument → the person's own countries. */
+  bankOpts:    cc => U.pickOpts('bank', cc),
+  cardOpts:    cc => U.pickOpts('card', cc),
+  brokerOpts:  cc => U.pickOpts('broker', cc),
+  subOpts:     cc => U.pickOpts('sub', cc),
+  digOpts:     cc => U.pickOpts('dig', cc),
+  netOpts:     cc => U.pickOpts('net', cc || undefined),
   /** Email providers: curated EMAIL_PROVIDERS, then country locals + global OTHER. */
   emailOpts:   cc => {
     const base = EMAIL_PROVIDERS.map(p => ({ n: p.n }));
@@ -209,16 +235,17 @@ const U = {
   },
   actsViewEditDel(prefix, id, view = 'detail') {
     const q = `'${actId(id)}'`;
-    return this.icb('eye', { onclick: `${prefix}.${view}(${q})`, ariaLabel: 'View details' })
-      + this.icb('pencil', { onclick: `${prefix}.edit(${q})`, ariaLabel: 'Edit' })
-      + this.icb('trash', { onclick: `${prefix}.del(${q})`, ariaLabel: 'Delete', class: 'del' });
+    return this.icb('eye', { onclick: `${prefix}.${view}(${q})`, ariaLabel: 'View details' }) + this.actsEditDel(prefix, id);
   },
   actsEditDel(prefix, id) {
     const q = `'${actId(id)}'`;
     return this.icb('pencil', { onclick: `${prefix}.edit(${q})`, ariaLabel: 'Edit' })
-      + this.icb('trash', { onclick: `${prefix}.del(${q})`, ariaLabel: 'Delete', class: 'del' });
+      + this.icb('trash', { onclick: `${prefix}.del(${q})`, ariaLabel: 'Delete', class: 'del' })
+      + (typeof Ledger !== 'undefined' ? Ledger.more() : '');
   },
   drRow: (label, val, secret = '') => {
+    // Details list what is recorded; an empty field is left out rather than shown as a dash.
+    if (!secret && ['', '-', '—'].includes(String(val ?? '').trim())) return '';
     const lid = String(label).replace(/\W/g, '');
     const safeLabel = escHtml(label);
     const safeVal = escHtml(val);

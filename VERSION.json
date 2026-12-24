@@ -1,7 +1,7 @@
 {
   "app": "VaultCap",
-  "version": "5.5.3",
-  "swCache": "vaultcap-v125",
+  "version": "5.7.0",
+  "swCache": "vaultcap-v127",
   "updated": "2026-12-24",
-  "notes": "iPhone fit (lock keypad, install banner, sheet keyboard) + design-rules pass (vaultcap-v125)"
+  "notes": "Your cards and papers are the home screen; only checked bank logos (vaultcap-v127)"
 }

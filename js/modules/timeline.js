@@ -77,7 +77,7 @@ const Timeline={
     const monthName=now.toLocaleString('en-GB',{month:'long',year:'numeric'});
     let html=`<div class="vc-ix-94">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-      <button type="button" class="btn btn-g btn-sm" data-act="Timeline.render()">← List View</button>
+      <button type="button" class="btn btn-g btn-sm" data-act="Timeline.render()">List View</button>
       <div style="font-size:1rem;font-weight:700">${monthName}</div>
       <div style="width:80px"></div>
     </div>

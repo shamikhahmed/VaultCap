@@ -8,10 +8,7 @@ const Emergency = {
     if (!b) return;
     b.innerHTML = `
       <div class="vc-ix-163">
-        <div style="background:rgba(255,59,48,.1);border:1px solid rgba(255,59,48,.3);border-radius:16px;padding:16px">
-          <div style="font-size:0.8125rem;font-weight:700;color:var(--err);margin-bottom:4px">🆘 Emergency Access</div>
-          <div class="vc-ix-178">This information can be shown on the lock screen for first responders. Keep it accurate and updated.</div>
-        </div>
+        <p class="lg-none">This information can be shown on the lock screen for first responders. Keep it accurate and up to date.</p>
         <div style="background:var(--glass);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:space-between">
           <div>
             <div class="vc-ix-179">Show on Lock Screen</div>
@@ -71,17 +68,8 @@ const Emergency = {
   showLockscreen() {
     const e = S.emergency || {};
     if (!e.name && !e.phone) { Toast.show('No emergency info set', 'warn'); return; }
-    Modal.open('🆘 Emergency Information',
-      `<div class="vc-ix-14">
-        <div class="vc-ix-38">
-          <div style="font-size:2rem;margin-bottom:8px">🆘</div>
-          <div style="font-size:1.25rem;font-weight:800;color:var(--text)">${escHtml(e.name||'')}</div>
-        </div>
-        ${e.phone?`<div style="background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);border-radius:12px;padding:14px;text-align:center"><div class="vc-ix-78">EMERGENCY CONTACT</div><div style="font-size:1.125rem;font-weight:700;color:var(--ok)">${escHtml(e.phone)}</div></div>`:''}
-        ${e.bloodType?`<div style="background:rgba(255,59,48,.1);border:1px solid rgba(255,59,48,.3);border-radius:12px;padding:14px;text-align:center"><div class="vc-ix-78">BLOOD TYPE</div><div style="font-size:1.5rem;font-weight:900;color:var(--err)">${escHtml(e.bloodType)}</div></div>`:''}
-        ${e.allergies?`<div class="vc-ix-181"><div class="vc-ix-78">ALLERGIES / MEDICATIONS</div><div class="vc-ix-57">${escHtml(e.allergies)}</div></div>`:''}
-        ${e.emergencyNote?`<div style="background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:14px"><div class="vc-ix-78">NOTE</div><div class="vc-ix-57">${escHtml(e.emergencyNote)}</div></div>`:''}
-      </div>`,
+    Modal.open('Emergency information',
+      `<dl class="lg-defs">${[['Name', e.name], ['Emergency contact', e.phone], ['Blood type', e.bloodType], ['Allergies and medication', e.allergies], ['Note', e.emergencyNote]].filter((r) => r[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl>`,
       `<button type="button" class="btn btn-p" data-act="Modal.close()">Close</button>`
     );
   },
@@ -276,14 +264,14 @@ const ContextSwitcher = {
     const secondary = (S.user.secondaryCountries || []).filter(c => c && c !== primary);
     const codes = primary ? [primary, ...secondary] : secondary;
     const active = this.get();
-    const pill = (code, label, flag) => {
+    const pill = (code, label) => {
       const isActive = active === code;
       return `<button type="button" class="ctx-pill${isActive ? ' on' : ''}" data-act="ContextSwitcher.set('${code}')">
-        ${flag ? `<span aria-hidden="true">${flag}</span>` : ''}<span>${label}</span>
+        <span>${label}</span>
       </button>`;
     };
-    let pills = pill('ALL', 'All', '');
-    codes.forEach(code => pills += pill(code, U.cname(code), U.flag(code)));
+    let pills = pill('ALL', 'All');
+    codes.forEach(code => pills += pill(code, U.cname(code)));
     if (!primary) {
       let ctaDismissed = false;
       try { ctaDismissed = sessionStorage.getItem('vos_ctx_cta_dismissed') === '1'; } catch (e) {}
@@ -305,14 +293,14 @@ const ContextSwitcher = {
     Modal.open('Countries & Regions', `
       <p class="ctx-modal-intro">Choose your home country and any others where you hold accounts. Filter the dashboard by country, or tap <strong>All</strong> to see everything.</p>
       <div class="fg"><label class="fl">Home country</label>
-        <select class="inp" id="ctx-primary">${pickList.map(c => `<option value="${c.c}">${c.f} ${c.n}</option>`).join('')}</select>
+        <select class="inp" id="ctx-primary">${pickList.map(c => `<option value="${c.c}">${c.n}</option>`).join('')}</select>
       </div>
       <div class="fg"><label class="fl" for="ctx-search">Also active in</label>
         <input class="inp" id="ctx-search" type="search" placeholder="Search any country" autocomplete="off" style="margin-bottom:8px">
         <div class="ctx-country-grid" id="ctx-secondary" style="max-height:min(40vh,320px);overflow-y:auto">${pickList.filter(c => c.c !== primary).map(c => `
           <label class="ctx-country-card">
             <input type="checkbox" class="ctx-sec-chk" value="${c.c}" ${secondary.includes(c.c) ? 'checked' : ''}>
-            <span>${c.f} ${c.n}</span>
+            <span>${c.n}</span>
           </label>`).join('')}
         </div>
       </div>
@@ -346,7 +334,7 @@ const ContextSwitcher = {
     box.innerHTML = pickList.map(c => `
       <label class="ctx-country-card">
         <input type="checkbox" class="ctx-sec-chk" value="${c.c}" ${secondary.includes(c.c) ? 'checked' : ''}>
-        <span>${c.f} ${c.n}</span>
+        <span>${c.n}</span>
       </label>`).join('') || '<div class="ctx-country-empty">Add another home country above to enable secondary regions.</div>';
     const cur = document.getElementById('ctx-currency');
     if (cur && primary && !term && typeof countryCurrency === 'function') cur.value = countryCurrency(primary);

@@ -55,38 +55,16 @@ const BondsModule = {
     el.innerHTML =
       '<div class="vc-ix-59">' +
 
-      (bonds.length > 0 ? (
-        '<div style="background:linear-gradient(135deg,rgba(201,168,76,.15),rgba(201,168,76,.05));border:1px solid rgba(201,168,76,.3);border-radius:16px;padding:16px">' +
-          '<div class="vc-ix-180">Total Holdings</div>' +
-          '<div style="font-size:2rem;font-weight:900;color:'+VCBrand.h_c9a84c+'">' + fmt(totalValue) + '</div>' +
-          '<div class="vc-ix-114">' + bonds.length + ' holding' + (bonds.length > 1 ? 's' : '') + ' · Zakatable at face value</div>' +
-        '</div>'
-      ) : '') +
-
-      (upcoming.length > 0 ? (
-        '<div class="vc-ix-7">' +
-          '<div class="vc-ix-28">Upcoming Draws</div>' +
-          upcoming.map(function(b) {
-            const type = BondsModule._getType(b.typeId);
-            const nextDraw = BondsModule._nextDraw(type);
-            return '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">' +
-              '<div><div class="vc-ix-57">' + b.name + '</div>' +
-              '<div class="vc-ix-3">' + (b.quantity || 1) + ' bond' + ((b.quantity || 1) > 1 ? 's' : '') + '</div></div>' +
-              '<div class="vc-ix-132"><div style="font-size:0.75rem;font-weight:700;color:var(--warn)">' + (nextDraw || 'Quarterly') + '</div>' +
-              '<button type="button" data-act="BondsModule._checkResults(\'' + b.typeId + '\')" style="font-size:0.6875rem;color:var(--accent);background:none;border:none;cursor:pointer;touch-action:manipulation">Check Results →</button></div>' +
-            '</div>';
-          }).join('') +
-        '</div>'
-      ) : '') +
-
-      '<button type="button" class="btn btn-g vc-ix-16" data-act="BondsModule.openAdd()">+ Add Bond / Security</button>' +
-      '<button type="button" class="btn btn-g vc-ix-16" data-act="BondsModule.openBulkImport()">Bulk Import Bond Numbers</button>' +
+      '<div class="lg-acts"><button type="button" class="btn btn-p" data-act="BondsModule.openAdd()">+ Add bond</button>' +
+      '<button type="button" class="btn btn-g" data-act="BondsModule.openBulkImport()">Import bond numbers</button></div>' +
 
       (bonds.length === 0 ?
         '<div class="empty-ios"><div class="ei-ic">' + (typeof VC !== 'undefined' ? VC.icon('ticket', 32) : '') + '</div><div class="ei-title">No bonds yet</div><div class="ei-sub">Track prize bonds, premium bonds, NSS certificates, government securities across PK, UK and UAE</div></div>'
         :
         bonds.map(function(b, i) { return BondsModule._bondCard(b, i); }).join('')
       ) +
+
+      (upcoming.length ? Ledger.section('Next draws', upcoming.map((b) => Ledger.row({ t: escHtml(b.name || 'Bond'), s: 'Check results', v: BondsModule._nextDraw(BondsModule._getType(b.typeId)) || 'Quarterly', act: `BondsModule._checkResults('${b.typeId}')` })).join('')) : '') +
 
       '<div class="vc-ix-219">' +
         '<div class="vc-ix-220">Zakat on Bonds</div>' +
@@ -100,10 +78,6 @@ const BondsModule = {
     const type = this._getType(b.typeId);
     const fv = (b.quantity || 1) * (b.faceValue || b.amount || 0);
     const cur = b.currency || 'PKR';
-    const displayCur = (S.user && S.user.currency) || 'PKR';
-    const displayFv = typeof RatesEngine !== 'undefined' && cur !== displayCur
-      ? displayCur + ' ' + Math.round(RatesEngine.convert(fv, cur, displayCur)).toLocaleString()
-      : cur + ' ' + fv.toLocaleString();
     const isDrawBond = type && !type.isFixed;
     const nextDraw = isDrawBond ? this._nextDraw(type) : null;
 
@@ -112,13 +86,13 @@ const BondsModule = {
         '<div class="entry-ic">' + VC.icon('ticket', 18) + '</div>' +
         '<div class="entry-body">' +
           '<div class="entry-name">' + escHtml(b.name || 'Bond') + '</div>' +
-          '<div class="entry-sub">' + escHtml(String(b.quantity || 1)) + ' × ' + escHtml(cur) + ' ' + (b.faceValue || b.amount || 0).toLocaleString() + ' · ' + escHtml(b.country || '') + '</div>' +
+          '<div class="entry-sub">' + escHtml(String(b.quantity || 1)) + ' × ' + escHtml(U.money(b.faceValue || b.amount || 0, cur)) + ' · ' + escHtml(b.country || '') + '</div>' +
           '<div class="entry-meta">' +
-            '<span class="badge b-acc">' + displayFv + '</span>' +
-            (nextDraw ? '<span class="badge b-warn">Draw: ' + nextDraw + '</span>' : '') +
+            (nextDraw ? '<span class="badge b-muted">Draw ' + nextDraw + '</span>' : '') +
             (b.bondNumbers && b.bondNumbers.length > 0 ? '<span class="badge b-muted">' + b.bondNumbers.length + ' numbers</span>' : '') +
           '</div>' +
         '</div>' +
+        Ledger.amt(fv, cur) +
         '<div class="entry-acts">' +
           (isDrawBond ? U.icb('target', { onclick: `BondsModule._checkResults('${b.typeId}')`, ariaLabel: 'Check Results', title: 'Check Results' }) : '') +
           U.actsEditDel('BondsModule', i) +
@@ -192,7 +166,7 @@ const BondsModule = {
           '</select></div>' +
       '</div>' +
 
-      '<div id="bnd-total" style="background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);border-radius:10px;padding:10px;text-align:center;font-size:0.8125rem;color:'+VCBrand.h_c9a84c+';font-weight:700;margin-bottom:10px">Total: enter details above</div>' +
+      '<div id="bnd-total" class="lg-none">Total: enter details above</div>' +
 
       '<div class="fg"><label class="fl">Purchase Date</label>' +
         '<input class="inp" type="date" id="bnd-date" value="' + (b.purchaseDate || '') + '"></div>' +

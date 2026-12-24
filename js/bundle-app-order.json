@@ -19,6 +19,7 @@
   "js/core/vault-relations.js",
   "js/core/data-integrity.js",
   "js/core/bank-catalog.js",
+  "js/core/bank-logos.js",
   "js/modules/logo-engine.js",
   "js/core/vault-health.js",
   "js/core/activity.js",
@@ -27,6 +28,7 @@
   "js/core/ios-interactions.js",
   "js/core/filter-chips.js",
   "js/core/ui-kit.js",
+  "js/core/ledger.js",
   "js/core/nav-ui.js",
   "js/core/smart-actions.js",
   "js/core/virtual-list.js",
@@ -60,5 +62,6 @@
   "js/modules/bc.js",
   "js/modules/world-ledgers.js",
   "js/modules/bonds.js",
-  "js/modules/creditScore.js"
+  "js/modules/creditScore.js",
+  "js/core/wallet.js"
 ]

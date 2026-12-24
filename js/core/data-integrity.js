@@ -103,7 +103,7 @@ const DataIntegrity = {
         ${!hasDups ? '<div class="vc-ix-169">No duplicates detected</div>' : ''}
       </div>
       <div class="vc-ix-160">Note: Duplicate detection uses unique identifiers (account numbers, last 4 digits, document numbers) — two accounts at the same bank are NOT flagged as duplicates unless they share the same identifier.</div>`,
-      `${hasDups ? '<button type="button" class="btn btn-g" data-act="Modal.close();DataIntegrity.showDuplicates()">Review →</button>' : ''}<button type="button" class="btn btn-p" data-act="Modal.close()">Done</button>`
+      `${hasDups ? '<button type="button" class="btn btn-g" data-act="Modal.close();DataIntegrity.showDuplicates()">Review</button>' : ''}<button type="button" class="btn btn-p" data-act="Modal.close()">Done</button>`
     );
   },
 

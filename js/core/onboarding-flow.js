@@ -1,35 +1,103 @@
 // VaultCap — first-run onboarding wizard (extracted from app.js)
 
 // ===================== ONBOARDING =====================
+/* An empty wallet. The first card goes in, then a PIN closes it, then the recovery key. Nothing else is asked.
+ * The card waits in memory (OB.first) until the PIN has made the key that encrypts it. */
 let obStep = 1;
 let obCountries = [];
-let obCats = { money: true, assets: false, identity: true, family: true };
-let obUserType = 'personal';
-let obProfileSkipped = false;
 
 const OB = {
+  first: null,
+  q: '',
   init() {
     obStep = 1;
-    obProfileSkipped = false;
+    this.first = null;
     obCountries = S.user && S.user.country ? [S.user.country] : [];
-    obCats = { money: true, assets: false, identity: true, family: true };
-    obUserType = 'personal';
     document.getElementById('pgOnboard').style.display = 'flex';
     document.getElementById('pgHome').style.display = 'none';
-    this.renderProg();
-    this.renderCountries();
-    this.renderCats();
+    this._show();
   },
-  renderProg() {
-    // Quick path (welcome → PIN → recovery key → ready) shows 4 dots, full path all 7
-    const quick = typeof obProfileSkipped !== 'undefined' && obProfileSkipped;
-    const path = quick ? [1, 5, 6, 7] : [1, 2, 3, 4, 5, 6, 7];
-    const at = Math.max(1, path.filter(s => s <= obStep).length);
-    // The welcome has no steps yet. Dots there looked like slides to swipe, with no way to reach them.
-    document.getElementById('obProg').innerHTML = obStep === 1 ? '' : path.map((_, i) =>
-      `<div class="ob-pd${i < at ? ' on' : ''}"></div>`
-    ).join('');
+  _show() {
+    document.querySelectorAll('.ob-step').forEach((el, i) => el.classList.toggle('on', i + 1 === obStep));
+    if (obStep === 2) this.card();
+    const w = document.getElementById('pgOnboard');
+    if (w) w.scrollTop = 0;
+    window.scrollTo(0, 0);
   },
+  start() {
+    const need = [typeof WorldBanks !== 'undefined' && WorldBanks.load && WorldBanks.load()];
+    Promise.all(need).catch(() => {}).then(() => { if (obStep === 2 && !this.first) this.list(); });
+    this.next(1);
+  },
+
+  /* ── The first card ── */
+  card() {
+    const el = document.getElementById('obCard'), c = this.first, cc = S.user.country;
+    const slot = `<div class="wt-ob__card">${c ? this.face(c) : '<span class="wt-ob__slot"></span>'}</div>`;
+    if (!cc) {
+      el.innerHTML = '<h2>Where is the card from?</h2><p>You will only see that country’s banks.</p><input class="inp" id="obQ" type="search" placeholder="Search countries" aria-label="Search countries" autocomplete="off"><div class="wt-ob__l" id="obL"></div>' + this.skip();
+      this.bindList((q) => this._places(q).map((x) => `<button type="button" class="wt-line" data-cc="${x.code}">${escHtml(x.name)}</button>`).join('') || '<p class="wt-none">No country by that name.</p>');
+    } else if (!c) {
+      el.innerHTML = `<h2>Which bank?</h2><p>Banks in ${escHtml(this.countryName(cc))}. <button type="button" class="wt-act" data-act="OB.elsewhere()">Change country</button></p><input class="inp" id="obQ" type="search" placeholder="Search banks" aria-label="Search banks" autocomplete="off"><div class="wt-ob__l" id="obL"></div>` + this.skip();
+      this.bindList((q) => this.banks(q));
+    } else {
+      el.innerHTML = slot + '<h2>The card in your hand</h2><p>Both are optional. The full number is not needed.</p><div class="fr">' +
+        '<div class="fg"><label class="fl" for="obL4">Last four digits</label><input class="inp num-inp" id="obL4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></div>' +
+        '<div class="fg"><label class="fl" for="obEx">Expires</label><input class="inp num-inp" id="obEx" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="MM/YY"></div></div><p class="ferr" id="obErr" role="alert"></p>' +
+        '<button type="button" class="btn btn-p" data-act="OB.putIn()">Put it in</button><button type="button" class="btn btn-g" data-act="OB.otherBank()">A different bank</button>';
+      const l4 = document.getElementById('obL4'), ex = document.getElementById('obEx');
+      const live = () => {
+        l4.value = l4.value.replace(/\D/g, '');
+        let e = ex.value.replace(/\D/g, '').slice(0, 4);
+        if (e.length > 2) e = e.slice(0, 2) + '/' + e.slice(2);
+        ex.value = e;
+        this.first.last4 = l4.value; this.first.expiry = e;
+        document.getElementById('obErr').textContent = '';
+        el.querySelector('.wt-ob__card').innerHTML = this.face(this.first);
+      };
+      l4.value = c.last4; ex.value = c.expiry;
+      l4.addEventListener('input', live); ex.addEventListener('input', live);
+    }
+  },
+  skip: () => '<button type="button" class="btn btn-g" data-act="OB.skipToPin()">Start with an empty wallet</button>',
+  face(c) { const t = Wallet.cardThing(c); return `<span class="wt-obj wt-card" style="--c:${t.c}">${t.face}</span>`; },
+  _places(q) {
+    const t = q.trim().toLowerCase(), here = this._localRegion();
+    const l = this._world().filter((c) => !t || c.name.toLowerCase().includes(t) || c.code.toLowerCase() === t);
+    return t ? l : l.slice().sort((a, b) => (b.code === here) - (a.code === here));
+  },
+  banks(q) {
+    const t = q.trim(), l = U.pickRows('bank', S.user.country).filter((r) => r.c === S.user.country && (!t || r.n.toLowerCase().includes(t.toLowerCase())));
+    return l.slice(0, 120).map((r) => `<button type="button" class="wt-line" data-bank="${escAttr(r.n)}">${Wallet.bankMini(r.n)}<span>${escHtml(r.n)}</span></button>`).join('') +
+      (t && !l.some((r) => r.n.toLowerCase() === t.toLowerCase()) ? `<button type="button" class="wt-line" data-bank="${escAttr(t)}">${Wallet.mini('card')}<span>Use “${escHtml(t)}”</span></button>` : l.length ? '' : '<p class="wt-none">Type the bank’s name.</p>');
+  },
+  bindList(rows) {
+    const q = document.getElementById('obQ'), l = document.getElementById('obL');
+    this.list = () => { if (l.isConnected) l.innerHTML = rows(q.value); };
+    q.addEventListener('input', this.list);
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && q.value) { e.preventDefault(); const b = l.querySelector('button'); if (b) b.click(); } });
+    l.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.cc) { Wallet.choose(b.dataset.cc); obCountries = [b.dataset.cc]; } else {
+        this.first = { id: U.id(), cardName: b.dataset.bank, linkedBank: b.dataset.bank, network: '', cardType: '', category: '', country: S.user.country, holderName: '', last4: '', cardNumber: '', expiry: '', currency: S.user.currency, favorite: false, tags: [], createdAt: new Date().toISOString() };
+      }
+      this.card();
+      document.getElementById('pgOnboard').scrollTop = 0;
+    });
+    this.list();
+  },
+  list() {},
+  elsewhere() { S.user.country = ''; S.user.currency = ''; this.card(); },
+  otherBank() { this.first = null; this.card(); },
+  putIn() {
+    const c = this.first, m = /^(\d\d)\/(\d\d)$/.exec(c.expiry), err = document.getElementById('obErr');
+    if (c.last4 && c.last4.length < 4) { err.textContent = 'The last four digits need all four, or leave them out.'; return; }
+    if (c.expiry && (!m || +m[1] < 1 || +m[1] > 12)) { err.textContent = 'The date is month then year, like 08/29.'; return; }
+    const box = document.querySelector('.wt-ob__card');
+    if (box && !WalletLock.still()) { box.classList.add('is-in'); setTimeout(() => this.next(2), 380); } else this.next(2);
+  },
+
   /* Every country, named in the user's own language — no shortlist, no favourites. */
   _world() {
     if (this.__world) return this.__world;
@@ -43,80 +111,10 @@ const OB = {
   },
   countryName(code) {
     const c = this._world().find(x => x.code === code);
-    return c ? c.flag + ' ' + c.name : code;
+    return c ? c.name : code;
   },
   _localRegion() {
     try { const m = (navigator.language || '').match(/-([A-Z]{2})$/i); return m ? m[1].toUpperCase() : ''; } catch (e) { return ''; }
-  },
-  renderCountries(q) {
-    const el = document.getElementById('ob-countries');
-    if (!el) return;
-    if (!el.querySelector('.ob-cty-search')) {
-      el.innerHTML =
-        '<div class="ob-cty-picked" id="ob-cty-picked" aria-live="polite"></div>' +
-        '<input class="inp ob-cty-search" type="search" placeholder="Search any country" aria-label="Search countries" autocomplete="off">' +
-        '<div class="ob-cty-list" id="ob-cty-list" role="listbox" aria-multiselectable="true"></div>';
-      const inp = el.querySelector('.ob-cty-search');
-      inp.addEventListener('input', () => this.renderCountries(inp.value));
-    }
-    const term = (q || '').trim().toLowerCase();
-    const here = this._localRegion();
-    let list = this._world();
-    if (term) list = list.filter(c => c.name.toLowerCase().includes(term) || c.code.toLowerCase() === term);
-    else if (here) list = list.slice().sort((x, y) => (y.code === here) - (x.code === here));
-    document.getElementById('ob-cty-list').innerHTML = list.map(c => {
-      const on = obCountries.includes(c.code);
-      return `<button type="button" role="option" aria-selected="${on}" class="ob-cty${on ? ' on' : ''}" data-act="OB.toggleCountry('${c.code}')"><span class="ob-cty-flag" aria-hidden="true">${c.flag}</span><span class="ob-cty-name">${c.name}</span><span class="ob-cty-tick" aria-hidden="true">✓</span></button>`;
-    }).join('') || '<div class="ob-cty-none">No match — try another spelling</div>';
-    document.getElementById('ob-cty-picked').innerHTML = obCountries.map((c, i) =>
-      `<button type="button" class="ob-cty-chip" data-act="OB.toggleCountry('${c}')" aria-label="Remove ${this.countryName(c)}">${this.countryName(c)}${i === 0 ? ' <small>home</small>' : ''} ×</button>`).join('');
-  },
-  toggleCountry(code) {
-    const i = obCountries.indexOf(code);
-    if (i > -1) obCountries.splice(i, 1); else obCountries.push(code);
-    const inp = document.querySelector('#ob-countries .ob-cty-search');
-    this.renderCountries(inp ? inp.value : '');
-  },
-  renderCats() {
-    const cats = [
-      { key:'money',    icon:'banknote', label:'Money',    desc:'Banks, cards, investments' },
-      { key:'assets',   icon:'building', label:'Assets',   desc:'Property, vehicles, valuables' },
-      { key:'identity', icon:'id-card', label:'Identity', desc:'Documents, SIMs, digital' },
-      { key:'family',   icon:'users', label:'Family',   desc:'Manage family finances' },
-    ];
-    const el = document.getElementById('ob-cats');
-    if (!el) return;
-    el.innerHTML = cats.map(c =>
-      `<div data-act="OB.toggleCat('${c.key}',this)"
-        role="checkbox" tabindex="0" aria-checked="${obCats[c.key]?'true':'false'}"
-        style="padding:16px 12px;border-radius:16px;background:${obCats[c.key]?'var(--glass2)':'var(--glass)'};border:2px solid ${obCats[c.key]?'var(--accent)':'var(--border)'};cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;position:relative;transition:.15s">
-        <span class="chip-ic" style="display:flex;justify-content:center" aria-hidden="true">${typeof VC !== 'undefined' ? VC.icon(c.icon, 30) : ''}</span>
-        <div class="vc-ix-56">${c.label}</div>
-        <div class="vc-ix-176">${c.desc}</div>
-        <div aria-hidden="true" style="position:absolute;top:8px;right:10px;width:18px;height:18px;border-radius:50%;background:${obCats[c.key]?'var(--accent)':'transparent'};border:2px solid ${obCats[c.key]?'var(--accent)':'var(--border)'}"></div>
-      </div>`
-    ).join('');
-  },
-  selectUserType(type, el) {
-    obUserType = type;
-    document.querySelectorAll('.ob-type-card').forEach(c => {
-      c.style.borderColor = 'var(--border)';
-      c.style.background = 'var(--glass)';
-      c.setAttribute('aria-checked', 'false');
-    });
-    if (el) { el.style.borderColor = 'var(--accent)'; el.style.background = 'var(--glass2)'; el.setAttribute('aria-checked', 'true'); }
-  },
-  toggleCat(key, el) {
-    obCats[key] = !obCats[key];
-    const on = obCats[key];
-    el.style.borderColor = on ? 'var(--accent)' : 'var(--border)';
-    el.style.background = on ? 'var(--glass2)' : 'var(--glass)';
-    el.setAttribute('aria-checked', on ? 'true' : 'false');
-    const check = el.querySelector('div:last-child');
-    if (check) {
-      check.style.background = on ? 'var(--accent)' : 'transparent';
-      check.style.borderColor = on ? 'var(--accent)' : 'var(--border)';
-    }
   },
   checkPIN() {
     const p1 = document.getElementById('ob-pin')?.value;
@@ -147,38 +145,9 @@ const OB = {
       Toast.show('Copy: ' + fmt, 'info', 8000);
     }
   },
-  next(step) {
-    obStep = step + 1;
-    document.querySelectorAll('.ob-step').forEach((el, i) => el.classList.toggle('on', i + 1 === obStep));
-    this.renderProg();
-    if (obStep === 7) this._renderReadyStats();
-  },
-  back() {
-    if (obStep <= 1) return;
-    obStep--;
-    document.querySelectorAll('.ob-step').forEach((el, i) => el.classList.toggle('on', i + 1 === obStep));
-    this.renderProg();
-  },
-  skipToPin() {
-    obProfileSkipped = true;
-    obStep = 5;
-    document.querySelectorAll('.ob-step').forEach((el, i) => el.classList.toggle('on', i + 1 === obStep));
-    this.renderProg();
-    // No toast here: it covered the "Create vault" button; dashboard + Settings show the profile nudge.
-  },
-  _renderReadyStats() {
-    const el = document.getElementById('ob-ready-stats');
-    if (!el) return;
-    const countries = obCountries.length ? obCountries.map(c => this.countryName(c)).join(', ') : 'Not set';
-    const CATLABELS = { money:'Money', assets:'Assets', identity:'Identity', family:'Family' };
-    const cats = Object.entries(obCats).filter(([, v]) => v).map(([k]) => CATLABELS[k]).join(', ') || 'None selected';
-    const TYPE_LABELS = { personal:'Personal', family:'Family Manager', business:'Business Owner', expat:'Global Expat' };
-    el.innerHTML = `
-      <div style="font-size:0.6875rem;font-weight:700;letter-spacing:.5px;color:var(--text3);margin-bottom:10px;text-transform:uppercase">Your Setup</div>
-      <div class="vc-ix-177">Type: ${TYPE_LABELS[obUserType] || obUserType}</div>
-      <div class="vc-ix-177">Countries: ${countries}</div>
-      <div class="vc-ix-10">Tracking: ${cats}</div>`;
-  },
+  next(step) { obStep = step + 1; this._show(); },
+  back() { if (obStep > 1) { obStep--; this._show(); } },
+  skipToPin() { this.first = null; obStep = 3; this._show(); },
   finish() {
     const p  = document.getElementById('ob-pin').value;
     const p2 = document.getElementById('ob-pin2').value;
@@ -186,9 +155,7 @@ const OB = {
     if (!/^\d{6}$/.test(p)) { err.textContent = 'PIN must be 6 digits'; return; }
     if (p !== p2) { err.textContent = 'PINs do not match'; return; }
     S.pin = p; S.noPin = false;
-    obStep = 6;
-    document.querySelectorAll('.ob-step').forEach((el, i) => el.classList.toggle('on', i + 1 === obStep));
-    this.renderProg();
+    this.next(3);
     const rkEl = document.getElementById('ob-recovery-key');
     if (rkEl) rkEl.textContent = 'Generating…';
     // PIN unlocks daily. Recovery key (next) restores if PIN forgotten.
@@ -196,6 +163,7 @@ const OB = {
       VaultDB.setAuthMode('pin');
       if (!S.vaultMeta) S.vaultMeta = {};
       try { S.vaultMeta.pinHash = await PinHash.digest(p); S.vaultMeta.pinWeak = PinHash.isWeak(p); } catch (e) {}
+      if (this.first && !S.cards.some((c) => c.id === this.first.id)) { S.cards.push(this.first); S.wallet.push(this.first.id); }
       Store.save();
       delete S.pin;
       if (!localStorage.getItem(recoveryKeyStorageKey())) {
@@ -213,7 +181,6 @@ const OB = {
         const copyBtn = document.getElementById('ob-recovery-copy');
         if (copyBtn) copyBtn.style.display = 'flex';
         if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
-        Toast.show('Recovery key ready — write it down now', 'warning', 6000);
       } else {
         const el = document.getElementById('ob-recovery-key');
         if (el) el.textContent = '(Recovery key already configured)';
@@ -225,69 +192,16 @@ const OB = {
     });
   },
   complete() {
-    if (obCountries.length > 0) {
-      S.user.country = obCountries[0];
-      S.user.currency = (typeof countryCurrency === 'function' ? countryCurrency(obCountries[0]) : COUNTRY_CUR[obCountries[0]]) || 'USD';
-      S.user.secondaryCountries = obCountries.slice(1);
-    }
-    S.user.userType = obUserType;
-    // Apply onboarding category choices to modules
-    const moneyMods = ['banks','cards','investments','cash','payids','loans','expenses','bc','remits','giving','bonds','credit','currency','zakat','tax'];
-    const assetMods = ['assets','vehicles','gold'];
-    const identityMods = ['documents','sims','emails','digital','friends'];
-    if (!obCats.money) moneyMods.forEach(id => { S.modules[id] = false; });
-    if (!obCats.assets) assetMods.forEach(id => { S.modules[id] = false; });
-    if (!obCats.identity) identityMods.forEach(id => { S.modules[id] = false; });
-    // Apply module presets based on user type
-    if (obUserType === 'family') {
-      S.modules.family = true;
-      obCats.family = true;
-    } else if (obUserType === 'business') {
-      S.modules.tax = true; S.modules.bc = true; S.modules.bonds = true; S.modules.credit = true;
-    } else if (obUserType === 'expat') {
-      S.modules.family = true; S.modules.currency = true;
-    }
-    if (!obCats.family) S.modules.family = false;
+    S.user.userType = S.user.userType || 'personal';
     S.autoLock = true; S.lockMins = 10; S.clipSecs = 30;
-    const name = document.getElementById('ob-name')?.value.trim();
-    if (name) S.user.name = name;
-    if (S.modules.family && typeof Family !== 'undefined') {
-      Family.ensureHeadFromProfile({ silent: true });
-    }
+    if (S.modules.family && typeof Family !== 'undefined') Family.ensureHeadFromProfile({ silent: true });
     S.user.onboardingComplete = true;
-    S.user.setupProgress = {
-      pinSet: true,
-      recoveryAck: true,
-      profileDone: !obProfileSkipped,
-    };
+    S.user.setupProgress = { pinSet: true, recoveryAck: true, profileDone: !!S.user.country };
     Store.save();
     if (typeof buildNav === 'function') buildNav();
     document.getElementById('pgOnboard').style.display = 'none';
-    Toast.show(`Welcome to VaultCap${name ? ', ' + name : ''}!`, 'success');
+    this.first = null;
     R.unlock();
-    setTimeout(() => {
-      const ov = document.createElement('div');
-      ov.id = 'quickStartOv';
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:24px';
-      ov.innerHTML = `
-        <div style="font-size:1.375rem;font-weight:800;margin-bottom:6px;text-align:center">Quick Start</div>
-        <div style="font-size:0.8125rem;color:var(--text2);margin-bottom:20px;text-align:center">Tap a card to add your first entry</div>
-        <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px">
-          <div data-act="Banks.openAdd();document.getElementById('quickStartOv').remove()" style="background:var(--glass2);border:1px solid var(--border2);border-radius:var(--r);padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:12px;animation:obIn .35s .05s both">
-            <span class="chip-ic">${typeof VC !== 'undefined' ? VC.icon('bank', 26) : ''}</span><div class="vc-ix-5"><div class="vc-ix-99">Add your first bank</div><div class="vc-ix-13">Accounts, IBANs &amp; login details</div></div><span class="vc-ix-22">→</span>
-          </div>
-          <div data-act="DocsModule.openAdd();document.getElementById('quickStartOv').remove()" style="background:var(--glass2);border:1px solid var(--border2);border-radius:var(--r);padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:12px;animation:obIn .35s .15s both">
-            <span class="chip-ic">${typeof VC !== 'undefined' ? VC.icon('id-card', 26) : ''}</span><div class="vc-ix-5"><div class="vc-ix-99">Add your ID</div><div class="vc-ix-13">Passport, NIC, driving licence</div></div><span class="vc-ix-22">→</span>
-          </div>
-          <div data-act="Sims.openAdd();document.getElementById('quickStartOv').remove()" style="background:var(--glass2);border:1px solid var(--border2);border-radius:var(--r);padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:12px;animation:obIn .35s .25s both">
-            <span class="chip-ic">${typeof VC !== 'undefined' ? VC.icon('smartphone', 26) : ''}</span><div class="vc-ix-5"><div class="vc-ix-99">Add your SIM</div><div class="vc-ix-13">Mobile numbers &amp; networks</div></div><span class="vc-ix-22">→</span>
-          </div>
-        </div>
-        <button type="button" data-act="document.getElementById('quickStartOv').remove()" style="margin-top:18px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;padding:10px">Skip, go to dashboard →</button>
-      `;
-      document.body.appendChild(ov);
-      setTimeout(() => { const e = document.getElementById('quickStartOv'); if (e) e.remove(); }, 8000);
-    }, 400);
   }
 };
 window.OB = OB;

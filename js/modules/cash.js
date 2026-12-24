@@ -3,23 +3,12 @@ const Cash = {
     const el = document.getElementById('cashItems'); if (!el) return;
     const sm = document.getElementById('cashSummary');
     const data = (S.cash || []).slice().sort((a, b) => (b.amount || 0) - (a.amount || 0));
-    const toPKR = (amt, cur) => typeof CurrencyEngine !== 'undefined'
-      ? CurrencyEngine.toBase(amt || 0, cur || 'PKR')
-      : (amt || 0);
-    const fromPKR = (pkr, cur) => typeof CurrencyEngine !== 'undefined'
-      ? CurrencyEngine.fromBase(pkr || 0, cur || 'PKR')
-      : (pkr || 0);
     if (sm) {
       if (data.length) {
         const byCur = {};
         data.forEach(c => { byCur[c.currency] = (byCur[c.currency] || 0) + (c.amount || 0); });
-        const userCur = S.user.currency || 'PKR';
-        const totalPKR = data.reduce((a, c) => a + toPKR(c.amount, c.currency), 0);
-        const totalUser = fromPKR(totalPKR, userCur);
-        const byLocStr = Object.entries(byCur).map(([cur, v]) => `<div class="sens" style="font-size:0.9375rem;font-weight:700">${U.fmt(v)} ${cur}</div>`).join('');
-        const convLine = Object.keys(byCur).length > 1 || Object.keys(byCur)[0] !== userCur
-          ? `<div class="vc-ix-115">≈ ${U.fmt(Math.round(totalUser))} ${userCur} total</div>` : '';
-        sm.innerHTML = `<div class="widget" style="margin-bottom:12px;text-align:center"><div style="font-size:0.6875rem;color:var(--text3);margin-bottom:6px;letter-spacing:.5px;text-transform:uppercase;font-weight:700">Total Cash on Hand</div>${byLocStr}${convLine}</div>`;
+        // The page figure is the total in the display currency; this lists what is held in each one
+        sm.innerHTML = Object.keys(byCur).length > 1 ? `<dl class="lg-defs">${Object.entries(byCur).map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd class="sens">${escHtml(U.money(v, k))}</dd></div>`).join('')}</dl>` : '';
       } else { sm.innerHTML = ''; }
     }
     if (!data.length) {
@@ -27,8 +16,7 @@ const Cash = {
       return;
     }
     const locIc = { Wallet:'wallet', Home:'building', Office:'building-2', Car:'car', Other:'package' };
-    const locColor = { Wallet:'b-acc', Home:'b-ok', Office:'b-info', Car:'b-warn', Other:'b-muted' };
-    el.innerHTML = data.map(c => `<div class="entry"><div class="entry-main"><div class="entry-ic">${VC.icon(locIc[c.location] || 'banknote', 18)}</div><div class="entry-body"><div class="entry-name">${escHtml(c.location || 'Cash')}</div><div class="entry-sub sens">${(c.amount || 0).toLocaleString()} ${escHtml(c.currency || '')}${c.notes ? ' · ' + escHtml(c.notes) : ''}</div><div class="entry-meta"><span class="badge ${locColor[c.location]||'b-muted'} sens">${(c.amount || 0).toLocaleString()} ${escHtml(c.currency || '')}</span>${(c.tags||[]).slice(0,2).map(t=>`<span class="badge b-muted">${escHtml(t)}</span>`).join('')}</div></div><div class="entry-acts">${U.icb('arrow-right',{onclick:`Cash.transfer('${U.actId(c.id)}')`,title:'Transfer'})}${U.actsEditDel('Cash', c.id)}</div></div></div>`).join('');
+    el.innerHTML = data.map(c => `<div class="entry"><div class="entry-main"><div class="entry-ic">${VC.icon(locIc[c.location] || 'banknote', 18)}</div><div class="entry-body"><div class="entry-name">${escHtml(c.location || 'Cash')}</div><div class="entry-sub">${escHtml(c.notes || '')}</div><div class="entry-meta">${(c.tags||[]).slice(0,2).map(t=>`<span class="badge b-muted">${escHtml(t)}</span>`).join('')}</div></div>${Ledger.amt(c.amount, c.currency)}<div class="entry-acts">${U.icb('arrows',{onclick:`Cash.transfer('${U.actId(c.id)}')`,ariaLabel:'Transfer'})}${U.actsEditDel('Cash', c.id)}</div></div></div>`).join('');
   },
   _pendingOwnerId: null,
   openAdd(prefill={}) {
@@ -79,7 +67,7 @@ const Cash = {
       ...locOpts.map(l => `<option value="__new__${l}">${l} (new entry)</option>`),
       ...(otherEntries.length ? ['<option disabled>── existing ──</option>', ...otherEntries.map(o => `<option value="${escAttr(o.id)}">${o.location} (${(o.amount||0).toLocaleString()} ${o.currency})</option>`)] : [])
     ].join('');
-    Modal.open('→ Transfer Cash', `
+    Modal.open('Transfer cash', `
       <div class="fg"><label class="fl">From</label><input class="inp vc-ix-212" value="${escAttr(src.location)} · ${escAttr(String((src.amount||0).toLocaleString()))} ${escAttr(src.currency||'')}" readonly></div>
       <div class="fg"><label class="fl">To *</label><select class="inp" id="ct-dest">${destOpts}</select></div>
       <div class="fr">

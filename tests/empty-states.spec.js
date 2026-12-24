@@ -14,7 +14,7 @@ test.describe('Empty vault states', () => {
     await page.goto('./index.html');
     await page.waitForFunction(() => typeof Store !== 'undefined' && typeof R !== 'undefined', null, { timeout: 45000 });
     // Let the app finish starting. Unlocking before that is undone when the welcome screen arrives.
-    await expect(page.getByRole('button', { name: 'Create my vault' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: 'Put your first card in' })).toBeVisible({ timeout: 15000 });
 
     await page.evaluate(() => {
       const empty = [];

@@ -26,10 +26,10 @@ test.describe('VaultCap theme', () => {
     const light = await check('light');
     expect(light.theme).toBe('light');
     expect(light.isLight).toBe(true);
-    // HIG 6: one accent across appearances — vault gold, deepened in light for AA (DESIGN.md)
+    // The app has no colour of its own: buttons and links are ink (DESIGN.md, Wallet)
     const tint = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--tint').trim().toLowerCase());
-    expect(tint).toMatch(/#8b6508|#6e5005/);
-    expect(light.accent.toLowerCase()).toMatch(/var\(--tint\)|#8b6508|#6e5005/);
+    expect(tint).toMatch(/#16181d/);
+    expect(light.accent.toLowerCase()).toMatch(/var\(--tint\)|#16181d/);
     expect(light.hasBlue).toBe(false);
 
     const auto = await check('auto');

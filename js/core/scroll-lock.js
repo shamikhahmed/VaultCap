@@ -4,7 +4,7 @@
  * pinned with position:fixed + top:-scrollY (ScentCap 3.0.1 recipe). Callers invoke ScrollLock.sync()
  * from overlay open/close paths (Modal, hub sheets, More, theme picker, command palette, confirm dialogs). */
 const ScrollLock = (function () {
-  const OPEN = '#overlay.on, #themeOv.on, #cmdPal.on, .vc-sheet-overlay, .vc-more-overlay, .vc-dialog-backdrop';
+  const OPEN = '#overlay.on:not(.lg-docked), #themeOv.on, #cmdPal.on, .vc-sheet-overlay, .vc-more-overlay, .vc-dialog-backdrop';
   let lockedY = null;
   let vvBound = false;
 

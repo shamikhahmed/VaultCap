@@ -1,44 +1,9 @@
 'use strict';
-// VaultOS Savings Circles (ROSCA: BC, committee, tontine, tanda, susu, chit, stokvel…) — © 2026 Shamikh Ahmed
-/* Same record shape as the original BC module (S.bc) — only the names, currencies and
-   bid maths became worldwide. Local names: docs/research/worldwide-features.md §1.1. */
-const ROSCA_NAMES = [
-  [['PK', 'IN', 'NP'], 'Committee (BC)', 'Committees'],
-  [['LK'], 'Seettu', 'Seettu circles'],
-  [['BD'], 'Samity', 'Samities'],
-  [['NG'], 'Esusu / Ajo', 'Esusu / Ajo groups'],
-  [['GH', 'SL', 'LR'], 'Susu', 'Susu groups'],
-  [['KE', 'UG', 'RW'], 'Chama', 'Chamas'],
-  [['TZ', 'ZM', 'MW'], 'Upatu', 'Upatu groups'],
-  [['ZA', 'BW', 'LS', 'SZ', 'NA', 'ZW'], 'Stokvel', 'Stokvels'],
-  [['ET', 'ER'], 'Ekub', 'Ekubs'],
-  [['SO', 'DJ'], 'Hagbad', 'Hagbads'],
-  [['EG', 'SD'], 'Gameya', 'Gameyas'],
-  [['SA', 'AE', 'JO', 'LB', 'KW', 'QA', 'BH', 'OM', 'SY', 'IQ', 'PS', 'YE', 'LY', 'TN', 'DZ', 'MA'], "Jam'iya", "Jam'iyas"],
-  [['CI', 'CM', 'SN', 'ML', 'BF', 'BJ', 'TG', 'GA', 'CD', 'CG', 'NE', 'TD', 'GN', 'CF', 'FR', 'BE', 'MG', 'HT'], 'Tontine', 'Tontines'],
-  [['DO'], 'San', 'Sanes'],
-  [['MX', 'GT', 'SV', 'HN', 'NI', 'CR', 'PA', 'US'], 'Tanda', 'Tandas'],
-  [['CO', 'VE'], 'Natillera', 'Natilleras'],
-  [['PE', 'BO', 'EC'], 'Pandero', 'Panderos'],
-  [['JM', 'TT', 'BB', 'GY', 'BS', 'LC', 'GD', 'VC', 'DM', 'AG', 'KN', 'GB'], 'Pardner / Susu', 'Pardners'],
-  [['ID'], 'Arisan', 'Arisans'],
-  [['PH'], 'Paluwagan', 'Paluwagans'],
-  [['MY', 'SG', 'BN'], 'Kutu', 'Kutu groups'],
-  [['CN', 'TW', 'HK', 'VN', 'TH'], 'Hui', 'Hui groups'],
-  [['KR'], 'Kye', 'Kye groups'],
-  [['JP'], 'Tanomoshi', 'Tanomoshi groups'],
-  [['TR', 'AZ'], 'Gün', 'Gün groups'],
-];
+// VaultOS savings circles (rotating savings groups) — © 2026 Shamikh Ahmed
+/* Same record shape as the original BC module (S.bc). One plain name everywhere, in every country. */
+const BC_NAME = 'Savings circle (BC)';
 
 const BCModule = {
-  /** Name people use for a rotating savings group where the user lives. */
-  localName(cc) {
-    const home = cc || ((typeof U !== 'undefined' && U.homeCC) ? U.homeCC() : '');
-    const hit = ROSCA_NAMES.find(r => r[0].includes(home));
-    return hit ? { one: hit[1], plural: hit[2] } : { one: 'Savings circle', plural: 'Savings Circles' };
-  },
-  _n() { return this.localName().one; },
-
   /** Accepts a record id (search, links) or the legacy array index. */
   _idx(x) {
     const list = S.bc || [];
@@ -75,7 +40,7 @@ const BCModule = {
     const el = document.getElementById('pg-bc-body');
     if (!el) return;
     const t = document.getElementById('bc-title');
-    if (t) t.textContent = this.localName().plural;
+    if (t) t.textContent = BC_NAME;
     const bcs = S.bc || [];
 
     const totalCommitted = bcs.reduce((sum, bc) => {
@@ -93,26 +58,17 @@ const BCModule = {
         : received);
     }, 0);
 
-    const fmt = n => (S.user.currency || 'USD') + ' ' + Math.round(n).toLocaleString();
+    const fmt = n => escHtml(U.money(n, S.user.currency || 'USD'));
 
     el.innerHTML =
       '<div style="padding:16px 16px 28px;display:flex;flex-direction:column;gap:14px">' +
 
-      (bcs.length > 0 ? (
-        '<div class="u-highlight-card">' +
-          '<div class="vc-ix-187">' + escHtml(BCModule.localName().plural) + ' summary</div>' +
-          '<div class="vc-ix-89">' +
-            '<div class="vc-ix-109"><div class="vc-ix-3">Total Paid In</div><div style="font-size:1.25rem;font-weight:900;color:var(--text)">' + fmt(totalCommitted) + '</div></div>' +
-            '<div class="vc-ix-109"><div class="vc-ix-3">Total Received</div><div style="font-size:1.25rem;font-weight:900;color:var(--ok)">' + fmt(totalReceived) + '</div></div>' +
-          '</div>' +
-          '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:0.75rem;color:var(--text3)">Net position: <strong style="color:' + (totalReceived - totalCommitted >= 0 ? 'var(--ok)' : 'var(--err)') + '">' + fmt(totalReceived - totalCommitted) + '</strong></div>' +
-        '</div>'
-      ) : '') +
+      (bcs.length ? '<dl class="lg-defs"><div><dt>Paid in</dt><dd class="sens">' + fmt(totalCommitted) + '</dd></div><div><dt>Received</dt><dd class="sens">' + fmt(totalReceived) + '</dd></div><div><dt>Net position</dt><dd class="sens">' + fmt(totalReceived - totalCommitted) + '</dd></div></dl>' : '') +
 
-      '<button type="button" class="btn btn-g vc-ix-16" data-act="BCModule.openAdd()">+ Join / start a ' + escHtml(BCModule._n()) + '</button>' +
+      '<div class="lg-acts"><button type="button" class="btn btn-p" data-act="BCModule.openAdd()">+ Join or start a circle</button></div>' +
 
       (bcs.length === 0 ?
-        '<div class="empty-ios"><div class="ei-ic">' + VC.icon('handshake', 32) + '</div><div class="ei-title">No savings circles yet</div><div class="ei-sub">Track any rotating savings group — BC, chit fund, tontine, tanda, susu, stokvel, chama, arisan, paluwagan, hui, kye, jam\'iya, pardner — in any currency.</div></div>'
+        '<div class="empty-ios"><div class="ei-ic">' + VC.icon('handshake', 32) + '</div><div class="ei-title">No savings circles yet</div><div class="ei-sub">Add a group where everyone pays in each round and takes the pot in turn. Any currency.</div></div>'
         :
         bcs.map((bc, i) => BCModule._bcCard(bc, i)).join('')
       ) +
@@ -127,47 +83,34 @@ const BCModule = {
 
   _bcCard(bc, i) {
     const cur = bc.currency || 'USD';
-    const displayCur = (S.user && S.user.currency) || 'USD';
-    const fmt = n => {
-      if (typeof RatesEngine !== 'undefined' && cur !== displayCur) {
-        return displayCur + ' ' + Math.round(RatesEngine.convert(n, cur, displayCur)).toLocaleString();
-      }
-      return cur + ' ' + Math.round(n).toLocaleString();
-    };
+    const fmt = n => escHtml(U.money(n, cur));
     const pot = (bc.members || 1) * (bc.contribution || 0);
     const myTurnDone = bc.myTurnRound && (bc.currentRound || 1) >= bc.myTurnRound;
     const myTurnNext = bc.myTurnRound && (bc.currentRound || 1) === bc.myTurnRound - 1;
     const daysToNext = bc.paymentDay ? BCModule._daysToPaymentDay(bc.paymentDay) : null;
     const progress = Math.round(((bc.currentRound || 1) / (bc.totalRounds || bc.members || 1)) * 100);
 
-    const statusColor = myTurnDone ? 'var(--ok)' : myTurnNext ? 'var(--warn)' : 'var(--accent)';
-    const statusText = myTurnDone ? 'Turn complete' : myTurnNext ? 'Your turn!' : bc.myTurnRound ? 'Turn: Round ' + bc.myTurnRound : 'Turn: TBD';
+    const statusText = myTurnDone ? 'Turn complete' : myTurnNext ? 'Your turn next' : bc.myTurnRound ? 'Your turn: round ' + bc.myTurnRound : 'Turn not set';
 
     return '<div class="entry" style="flex-direction:column;align-items:stretch">' +
       '<div class="entry-main">' +
         '<div class="entry-ic">' + VC.icon('refresh-cw', 18) + '</div>' +
         '<div class="entry-body">' +
-          '<div class="entry-name entry-name--wrap">' + escHtml(bc.name || BCModule._n()) + '</div>' +
+          '<div class="entry-name entry-name--wrap">' + escHtml(bc.name || 'Savings circle') + '</div>' +
           '<div class="entry-sub entry-sub--wrap">' + escHtml(BCModule.TYPES[bc.type] || bc.type || 'Ballot') + ' · ' + escHtml(String(bc.members || '?')) + ' members · ' + fmt(bc.contribution || 0) + '/round</div>' +
           '<div class="entry-meta">' +
-            '<span class="badge b-acc">' + fmt(pot) + ' pot</span>' +
-            '<span class="badge" style="background:rgba(255,255,255,.1);color:' + statusColor + '">' + statusText + '</span>' +
+            '<span class="badge ' + (myTurnNext ? 'b-warn' : 'b-muted') + '">' + statusText + '</span>' +
             (bc.role === 'organiser' ? '<span class="badge b-warn">Organiser</span>' : '') +
             (bc.type === 'bid' ? '<span class="badge b-warn">Bid-based</span>' : '') +
           '</div>' +
         '</div>' +
+        Ledger.amt(pot, cur, 'pot') +
         '<div class="entry-acts">' +
           U.actsViewEditDel('BCModule', i, 'openDetail') +
         '</div>' +
       '</div>' +
-      '<div style="padding:0 14px 12px">' +
-        '<div style="display:flex;justify-content:space-between;font-size:0.6875rem;color:var(--text3);margin-bottom:4px">' +
-          '<span>Round ' + (bc.currentRound || 1) + ' of ' + (bc.totalRounds || bc.members || '?') + '</span>' +
-          '<span>' + progress + '% complete</span>' +
-        '</div>' +
-        '<div style="height:4px;background:var(--border);border-radius:999px"><div style="height:100%;width:' + progress + '%;background:var(--accent);border-radius:999px;transition:width .5s"></div></div>' +
-        (daysToNext !== null ? '<div class="vc-ix-221">Next payment: ' + (daysToNext === 0 ? 'Today' : daysToNext + ' days') + '</div>' : '') +
-      '</div>' +
+      '<div class="lg-round"><span>Round ' + (bc.currentRound || 1) + ' of ' + (bc.totalRounds || bc.members || '?') + '</span><i><b style="width:' + Math.min(100, progress) + '%"></b></i>' +
+        (daysToNext !== null ? '<span>Next payment ' + (daysToNext === 0 ? 'today' : 'in ' + daysToNext + ' days') + '</span>' : '') + '</div>' +
     '</div>';
   },
 
@@ -183,11 +126,11 @@ const BCModule = {
     if (editIdx != null) { editIdx = this._idx(editIdx); if (editIdx < 0) editIdx = null; }
     const bc = editIdx != null ? (S.bc || [])[editIdx] : {};
     const cur = S.user.currency || 'USD';
-    const nm = this._n();
+    const nm = 'savings circle';
     const curList = typeof CURRENCIES !== 'undefined' ? CURRENCIES : ['USD', 'EUR', 'GBP'];
     Modal.open(editIdx != null ? 'Edit ' + nm : 'Join / start a ' + nm,
       '<div class="fg"><label class="fl" for="bc-name">Name</label>' +
-        '<input class="inp" id="bc-name" dir="auto" value="' + escAttr(bc.name || '') + '" placeholder="e.g. Family ' + escAttr(nm) + ', Office circle 2026"></div>' +
+        '<input class="inp" id="bc-name" dir="auto" value="' + escAttr(bc.name || '') + '" placeholder="Family circle, Office circle 2026"></div>' +
 
       '<div class="fr">' +
         '<div class="fg"><label class="fl">Your Role</label>' +
@@ -291,7 +234,7 @@ const BCModule = {
       if (type === 'bid' && (disc || fee)) {
         const m = this.bidMath({ members, contribution, feePct: fee }, disc);
         txt += ' — winner takes ' + currency + ' ' + Math.round(m.prize).toLocaleString() + ', dividend ' + currency + ' ' + Math.round(m.dividend).toLocaleString() + ' each, so everyone pays ' + currency + ' ' + Math.round(m.instalment).toLocaleString() + ' this round';
-        if (disc > pot * 0.4) txt += ' ⚠︎ discount is over 40% of the pot';
+        if (disc > pot * 0.4) txt += ' discount is over 40% of the pot';
       }
       el.textContent = txt;
     }
@@ -345,7 +288,7 @@ const BCModule = {
   async del(i) {
     i = this._idx(i);
     if (i < 0) return;
-    if (!await window.__vos_confirm('Delete this ' + this._n() + '?')) return;
+    if (!await window.__vos_confirm('Delete this savings circle?')) return;
     S.bc.splice(i, 1);
     Store.save();
     this.render();
@@ -364,7 +307,7 @@ const BCModule = {
     const received = myTurnDone ? pot : 0;
     const net = received - paid;
 
-    Modal.open(bc.name || this._n(),
+    Modal.open(bc.name || BC_NAME,
       '<div class="vc-ix-14">' +
 
       '<div class="vc-ix-133">' +
@@ -389,7 +332,7 @@ const BCModule = {
         '<button type="button" data-act="BCModule.runBallot(' + i + ')" class="btn btn-p vc-ix-16">Run Ballot Draw</button>'
         : '') +
 
-      '<button type="button" data-act="BCModule.advanceRound(' + i + ')" class="btn btn-g vc-ix-16">→ Advance to Next Round</button>' +
+      '<button type="button" data-act="BCModule.advanceRound(' + i + ')" class="btn btn-g vc-ix-16">Advance to Next Round</button>' +
 
       (bc.type === 'bid' && (bc.bidDiscount || bc.feePct) ? (function () { const m = BCModule.bidMath(bc, bc.bidDiscount); return '<div class="vc-ix-222" id="bc-bid-detail">Bid round: winner takes ' + fmt(m.prize) + ' · organiser fee ' + fmt(m.fee) + ' · dividend ' + fmt(m.dividend) + ' each · instalment ' + fmt(m.instalment) + '</div>'; })() : '') +
       (bc.notes ? '<div style="font-size:0.75rem;color:var(--text2);padding:8px 0" dir="auto">' + escHtml(bc.notes) + '</div>' : '') +

@@ -82,7 +82,7 @@ const DocsModule={
       const hasPhotos=d.frontPhoto||d.backPhoto;
       const checked=!!this.selected[d.id];
       const selectCtl=this.selectMode
-        ? `<button type="button" class="btn btn-g btn-sm" style="min-width:44px;min-height:44px" aria-pressed="${checked?'true':'false'}" aria-label="${checked?'Deselect':'Select'} document" data-act="DocsModule.toggleSelect('${U.actId(d.id)}')">${checked?'✓':'○'}</button>`
+        ? `<button type="button" class="btn btn-g btn-sm" style="min-width:44px;min-height:44px" aria-pressed="${checked?'true':'false'}" aria-label="${checked?'Deselect':'Select'} document" data-act="DocsModule.toggleSelect('${U.actId(d.id)}')">${checked?'Selected':'Select'}</button>`
         : `${U.icb('pin',{onclick:`DocsModule.pin('${U.actId(d.id)}')`,title:'Pin',class:d.pinned?' on':''})}${U.actsViewEditDel('DocsModule', d.id, 'openDetail')}`;
       return `<div class="entry${checked?' on':''}"><div class="entry-main"><div class="entry-ic">${VC.docIcon(schema,18)}</div><div class="entry-body"><div class="entry-name">${schema.label}${d.docSubType?' — '+d.docSubType:''}</div><div class="entry-sub">${subtitle}</div><div class="entry-meta">${exp?`<span class="badge ${expStatus}">${expLabel}</span>`:''} ${d.notes?'<span class="badge b-muted">Notes</span>':''} ${hasPhotos?'<span class="badge b-info">Photo</span>':''} ${d.linkedEntries?.length?'<span class="badge b-muted">Linked</span>':''}</div></div><div class="entry-acts">${selectCtl}</div></div></div>`;
     }).join('');
@@ -101,7 +101,7 @@ const DocsModule={
     if(!el||!h||typeof IdCheck==='undefined')return;
     const cc=IdCheck.resolveCountry((document.getElementById('df-issuingCountry')||{}).value||'');
     const r=IdCheck.check(cc,kind,el.value);
-    h.textContent=r.ok===false?'⚠︎ '+r.msg:(r.ok&&r.label&&kind!=='passport'?'✓ Valid '+r.label+' format':'');
+    h.textContent=r.ok===false?''+r.msg:(r.ok&&r.label&&kind!=='passport'?'Valid '+r.label+' format':'');
     h.style.color=r.ok===false?'var(--warn)':'var(--ok)';
   },
   buildForm(schema,d={}){
@@ -228,11 +228,7 @@ const DocsModule={
     const el=document.getElementById('doc-photo-'+targetId);
     const b64=el&&el.dataset&&el.dataset.photo;
     if(!b64)return;
-    const v=document.createElement('div');
-    v.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:pointer';
-    v.onclick=function(){v.remove();};
-    v.innerHTML='<img class="vc-ix-81" src="data:image/jpeg;base64,'+b64+'" alt="Document photo">';
-    document.body.appendChild(v);
+    Ledger.photo(b64,'Document photo');
   },
   save(editId=null){
     const typeRaw=document.getElementById('doc-type-sel')?.value||'other';
@@ -289,17 +285,13 @@ const DocsModule={
         +'</div>';
     }
     const rows=schema.fields.map(f=>{const v=d[f.id];return v?U.drRow(f.label,v):''}).filter(Boolean).join('');
-    Modal.open(schema.ic+' '+schema.label,'<div>'+rows+(d.notes?U.drRow('Notes',d.notes):'')+'</div>'+photoHtml,
+    Modal.open(schema.label,'<div>'+rows+(d.notes?U.drRow('Notes',d.notes):'')+'</div>'+photoHtml,
       `<button type="button" class="btn btn-g" data-act="Modal.close()">Close</button>`+
       `<button type="button" class="btn btn-g" data-act="DocsModule.exportPdf('${U.actId(id)}')">Export PDF</button>`+
       `<button type="button" class="btn btn-p" data-act="DocsModule.edit('${U.actId(id)}');Modal.close()">Edit</button>`);
   },
   _openPhotoFull(base64){
-    const v=document.createElement('div');
-    v.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:pointer';
-    v.onclick=function(){v.remove();};
-    v.innerHTML='<img class="vc-ix-81" src="data:image/jpeg;base64,'+base64+'" alt="Document photo">';
-    document.body.appendChild(v);
+    Ledger.photo(base64,'Document photo');
   },
   pin(id){if(!S.documents)return;const d=S.documents.find(x=>x.id===id);if(d){d.pinned=!d.pinned;Store.save();this.render();}},
   async del(id,fromModal=false){

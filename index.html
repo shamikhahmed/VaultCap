@@ -42,6 +42,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" sizes="180x180">
 <link rel="apple-touch-icon" href="icons/icon-512.png" sizes="512x512">
 <meta name="color-scheme" content="dark light">
+<!-- Earlier layers win for !important: css/wallet.css over css/ledger.css over the older sheets (DESIGN.md) -->
+<style>@layer wallet,ledger,legacy,components;</style>
 <!-- Critical LCP: #pgHome shell + opaque title; defer base/layout/components off critical path -->
 <style>
 *,*::before,*::after{box-sizing:border-box}
@@ -63,7 +65,6 @@ html[data-vc-demo] #pgHome{display:flex}
 .vault-door{display:none}
 .vault-home-title,.vault-display-title{margin:0;font:700 2.125rem/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.025em;color:var(--label,#fff)!important;-webkit-text-fill-color:currentColor!important;background:none!important;-webkit-background-clip:unset!important;background-clip:unset!important;text-transform:none;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif!important}
 #pgHome{position:fixed;inset:0;z-index:990;display:none;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:calc(env(safe-area-inset-top,0px) + 32px) 20px calc(env(safe-area-inset-bottom,0px) + 24px);overflow-y:auto;background:var(--bg,#000)}
-#pgHome .vc-mark--hero{width:60px;height:60px;border-radius:16px;display:block;margin:0 auto}
 #homeThemes{min-height:48px}
 .ui-segmented{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill,rgba(118,118,128,.24));border-radius:10px;padding:2px;gap:2px}
 .ui-segmented button{min-height:36px;border-radius:8px;border:0;background:transparent;color:var(--label,#fff);font:inherit;font-size:0.9375rem;font-weight:500;cursor:pointer;touch-action:manipulation;position:relative}
@@ -90,51 +91,13 @@ html:not([data-vc-css-ready]) .vc-install-banner{display:none!important}
 <link rel="preload" href="css/tokens.css" as="style">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/design/tokens.css">
-<!-- Halo first paint: welcome looks final before deferred CSS lands (no restyle jump at 5.5s) -->
-<style>body:not(.light) #splashScreen.vault-splash{background:#050506}
-body:not(.light) #pgHome{background:radial-gradient(80% 50% at 50% 0%,rgb(242 181 58/.12),transparent 70%),#050506}
-#pgHome .vault-home-title{font-size:clamp(2.5rem,6vw,3.25rem);letter-spacing:-.035em}
-#homeModGrid>:nth-child(6n+1) .home-mod-ic{color:#0a84ff}#homeModGrid>:nth-child(6n+2) .home-mod-ic{color:#ff9f0a}#homeModGrid>:nth-child(6n+3) .home-mod-ic{color:#30d158}#homeModGrid>:nth-child(6n+4) .home-mod-ic{color:#f2b53a}#homeModGrid>:nth-child(6n+5) .home-mod-ic{color:#bf5af2}#homeModGrid>:nth-child(6n+6) .home-mod-ic{color:#30c8be}
-/* Halo splash — fully styled at first paint (no deferred CSS needed) */
-#splashScreen .vault-splash__steel,#splashScreen .vault-door{display:none}
-#splashScreen.vault-splash{background:radial-gradient(55% 40% at 50% 45%,rgb(242 181 58/.13),transparent 72%),#050506;transition:opacity var(--cap-dur-base,280ms) var(--cap-ease,ease),transform var(--cap-dur-base,280ms) var(--cap-ease,ease)}
-body.light #splashScreen.vault-splash{background:radial-gradient(55% 40% at 50% 45%,rgb(242 181 58/.18),transparent 72%),#f5f5f7}
-#splashScreen.is-leaving{opacity:0;transform:scale(1.04)}
-#splashScreen .vault-splash__scene{display:flex;align-items:center;justify-content:center}
-#splashScreen .vault-splash__reveal{position:relative}
-#splashScreen .vault-splash__halo{position:absolute;top:-26px;left:50%;width:140px;height:140px;margin-left:-70px;border-radius:50%;background:radial-gradient(closest-side,rgb(242 181 58/.32),transparent);animation:vcs-glow 1.1s ease-out both}
-#splashScreen .vault-splash__mark{position:relative;width:88px;height:88px;border-radius:22px;margin:0 0 18px;filter:drop-shadow(0 10px 30px rgb(242 181 58/.28));animation:vcs-mark .7s cubic-bezier(.34,1.45,.64,1) both}
-#splashScreen .vault-splash__title{margin:0;font:700 2.25rem/1.08 "SF Pro Display",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.035em;color:#f5f5f7;animation:vcs-up .6s cubic-bezier(.2,.8,.2,1) .12s both}
-body.light #splashScreen .vault-splash__title{color:#1d1d1f}
-#splashScreen .vault-splash__tagline{margin-top:8px;font:400 1rem/1.3 -apple-system,system-ui,sans-serif;color:rgb(235 235 245/.6);animation:vcs-up .6s cubic-bezier(.2,.8,.2,1) .2s both}
-body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
-#splashScreen .vault-splash__progress{position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:88px;height:3px;margin-left:-44px;border-radius:3px;background:rgb(127 127 127/.18);overflow:hidden;animation:vcs-up .5s ease .25s both}
-#splashScreen .vault-splash__bar{height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#b9790c,#f2b53a,#ffe3a3);transition:width var(--cap-dur-slow,600ms) var(--cap-ease,cubic-bezier(.2,.8,.2,1))}
-@keyframes vcs-mark{from{opacity:0;transform:scale(.72) rotate(-8deg)}}
-@keyframes vcs-up{from{opacity:0;transform:translateY(10px)}}
-@keyframes vcs-glow{0%{opacity:0;transform:scale(.4)}60%{opacity:1}100%{opacity:.75;transform:scale(1)}}
-/* Halo welcome — staged entrance, module tiles pop in (Cap kit durations) */
-@media (prefers-reduced-motion:no-preference){
-#pgHome>div>*{animation:vcs-up var(--cap-dur-reveal,800ms) var(--cap-ease,cubic-bezier(.2,.8,.2,1)) both}
-#pgHome>div>:nth-child(1){animation:vcs-mark var(--cap-dur-reveal,800ms) var(--cap-ease-spring,cubic-bezier(.34,1.45,.64,1)) both}
-#pgHome>div>:nth-child(2){animation-delay:.08s}#pgHome>div>:nth-child(3){animation-delay:.13s}#pgHome>div>:nth-child(4){animation-delay:.17s}#pgHome>div>:nth-child(5){animation-delay:.22s}#pgHome>div>:nth-child(6){animation-delay:.26s}#pgHome>div>:nth-child(7){animation-delay:.3s}#pgHome>div>:nth-child(n+8){animation-delay:.36s}
-#pgHome .home-pill{animation:vcs-up .5s cubic-bezier(.2,.8,.2,1) both}#pgHome .home-pill:nth-child(2){animation-delay:.05s}#pgHome .home-pill:nth-child(3){animation-delay:.1s}#pgHome .home-pill:nth-child(4){animation-delay:.15s}
-#homeModGrid>*{animation:vcs-tile .45s cubic-bezier(.34,1.4,.64,1) both}
-#homeModGrid>:nth-child(2){animation-delay:.03s}#homeModGrid>:nth-child(3){animation-delay:.06s}#homeModGrid>:nth-child(4){animation-delay:.09s}#homeModGrid>:nth-child(5){animation-delay:.12s}#homeModGrid>:nth-child(6){animation-delay:.15s}#homeModGrid>:nth-child(7){animation-delay:.18s}#homeModGrid>:nth-child(8){animation-delay:.21s}#homeModGrid>:nth-child(9){animation-delay:.24s}#homeModGrid>:nth-child(10){animation-delay:.27s}#homeModGrid>:nth-child(11){animation-delay:.3s}#homeModGrid>:nth-child(n+12){animation-delay:.33s}
-@keyframes vcs-tile{from{opacity:0;transform:translateY(8px) scale(.9)}}
-}
-@media (prefers-reduced-motion:reduce){#splashScreen *{animation:none!important;transition:none!important}}
-</style>
 <link rel="stylesheet" href="css/app.css" media="print" data-vc-defer-css>
-<link rel="stylesheet" href="css/alive.css" media="print" data-vc-defer-css>
-<link rel="stylesheet" href="css/halo.css" media="print" data-vc-defer-css>
 <noscript>
 <link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/alive.css">
-<link rel="stylesheet" href="css/halo.css">
 </noscript>
-<link rel="preload" as="image" href="assets/welcome.webp" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="css/cap-poster.css">
+<link rel="stylesheet" href="css/ledger.css">
+<link rel="stylesheet" href="css/wallet.css">
 </head>
 <body data-cap-app="1">
 <a href="#mainPages" class="cap-skip-link">Skip to content</a>
@@ -158,23 +121,13 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
 <div id="cmdPal"><div class="cmd-bg" data-act="CMD.close()"></div>
 <div class="cmd-box"><input class="cmd-in" id="cmdIn" placeholder="Search everything..." data-act-input="CMD.search(this.value)" data-act-keydown="CMD.key(event)"><div class="cmd-list" id="cmdList"></div><div class="cmd-hint"><span>↑↓ navigate</span><span>⏎ select</span><span>Esc close</span><span style="margin-left:auto">⌘K open · ⌘N add · ⌘L lock</span></div></div></div>
 
-<!-- SPLASH SCREEN — sealed vault door opens on every cold load -->
-<div id="splashScreen" aria-hidden="true" class="cap-poster cap-poster--fixed cap-poster--splash">
-    <img class="cap-poster__art" src="assets/welcome.webp" alt="" width="900" height="1440">
-    <div class="cap-poster__copy">
-      <p class="cap-poster__line">VaultCap</p>
-      <p class="cap-poster__sub">Everything you own. Encrypted.</p>
-    </div>
-  </div>
+<!-- SPLASH: the closed wallet, for a moment, on a first visit only -->
+<div id="splashScreen" aria-hidden="true" class="wt-splash"><span class="wt-pocket" aria-hidden="true"><i></i><i></i><i></i></span></div>
 
 <!-- LOCK -->
 <div id="pgLock" style="display:none">
-  <!-- subtle radial glow -->
-  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 20%,var(--glow),transparent 70%);pointer-events:none;z-index:0"></div>
   <!-- emergency panic button -->
-  <button class="lk-emergency" data-act="PanicLock.trigger()" title="Emergency Lock" aria-label="Emergency lock">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2C8.13 2 5 5.13 5 9v3H4c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-8c0-1.1-.9-2-2-2h-1V9c0-3.87-3.13-7-7-7z"/></svg>
-  </button>
+  <button class="lk-emergency" data-act="PanicLock.trigger()" title="Emergency Lock" aria-label="Emergency lock"><span data-vc-icon="lock" data-vc-size="18" aria-hidden="true"></span></button>
 
   <!-- TOP: clock + date -->
   <div class="lk-top">
@@ -182,14 +135,8 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
     <div id="lkDate"></div>
   </div>
 
-  <!-- MID: logo + PIN input -->
+  <!-- MID: the wallet. Each digit lifts one blank card out of it (js/core/wallet-lock.js) -->
   <div class="lk-mid">
-    <div class="lk-brand">
-      <div class="lk-mark">
-        <img src="icons/mark.svg" alt="" class="vc-mark" width="64" height="64" aria-hidden="true">
-      </div>
-      <div class="lk-brand-name">VaultCap</div>
-    </div>
     <div id="lkSub" class="lk-sub">Enter your PIN</div>
     <div class="pin-dots" id="pdots" role="group" aria-label="PIN progress">
       <div class="pd" id="pd0" aria-hidden="true"></div>
@@ -229,13 +176,13 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
       <button class="key" data-act="PIN.in('9')" aria-label="9"><span>9</span><span class="key-sub">WXYZ</span></button>
       <button class="key act" data-act="ThemeEngine.openPicker()" aria-label="Appearance"><span data-vc-icon="grid" data-vc-size="20" aria-hidden="true"></span></button>
       <button class="key" data-act="PIN.in('0')" aria-label="0">0</button>
-      <button class="key act" data-act="PIN.del()" aria-label="Delete">⌫</button>
+      <button class="key act" data-act="PIN.del()" aria-label="Delete"><span data-vc-icon="backspace" data-vc-size="22" aria-hidden="true"></span></button>
     </div>
     <!-- In-flow row under the keypad (was absolutely positioned and overlapped the bottom keys) -->
     <div class="lk-hint">
-      <button type="button" id="forgotPinLink" data-act="ActHelpers.forgotPin()" style="font-size:0.8125rem;color:var(--text3);background:none;border:none;cursor:pointer">Forgot PIN?</button>
-      <button type="button" id="switchProfileBtn" class="lk-switch-vault" data-act="VaultProfiles.showSwitcher()" style="display:none">⇄ Switch Vault</button>
-      <button id="emergencyLockBtn" data-act="Emergency.showLockscreen()" style="display:none;background:rgba(255,59,48,.15);border:1px solid rgba(255,59,48,.4);color:var(--err);min-height:44px;padding:8px 14px;border-radius:999px;font-size:0.75rem;font-weight:700;cursor:pointer;touch-action:manipulation;white-space:nowrap"><span data-vc-icon="cross" data-vc-size="13" style="display:inline-flex;align-items:center;justify-content:center"></span> Emergency Info</button>
+      <button type="button" id="forgotPinLink" data-act="ActHelpers.forgotPin()">Forgot PIN?</button>
+      <button type="button" id="switchProfileBtn" class="lk-switch-vault" data-act="VaultProfiles.showSwitcher()" style="display:none">Switch Vault</button>
+      <button id="emergencyLockBtn" data-act="Emergency.showLockscreen()" style="display:none">Emergency info</button>
     </div>
   </div>
 </div>
@@ -243,123 +190,44 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
 <!-- PROFILE PICKER -->
 <div id="pgProfilePicker" style="display:none;position:fixed;inset:0;z-index:9998;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;padding:24px">
   <div style="width:100%;max-width:340px">
-    <div style="font-size:1.75rem;font-weight:900;text-align:center;margin-bottom:6px;letter-spacing:-1px;color:var(--text)">Choose Vault</div>
-    <div style="font-size:0.8125rem;color:var(--text3);text-align:center;margin-bottom:24px">Each profile is completely isolated</div>
+    <div style="font-size:1.75rem;font-weight:900;text-align:center;margin-bottom:6px;color:var(--text)">Choose a wallet</div>
+    <div style="font-size:0.9375rem;color:var(--text3);text-align:center;margin-bottom:24px">Each one is kept completely separate</div>
     <div id="ppCards" style="display:flex;flex-direction:column;gap:10px"></div>
-    <div style="font-size:0.6875rem;color:var(--text3);text-align:center;margin-top:20px;opacity:.6">Your data is isolated per profile</div>
   </div>
 </div>
 
-<!-- HOME -->
+<!-- HOME: only seen before a sample wallet or a saved one is opened -->
 <div id="pgHome" style="display:none">
-<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:400px;margin:0 auto">
-  <!-- Logo section -->
-  <div style="margin-bottom:14px">
-    <svg class="vc-mark vc-mark--hero" width="60" height="60" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><path d="M24 6 L40 13 V24 C40 33 33.5 40 24 43 C14.5 40 8 33 8 24 V13 Z" stroke="#D4A017" stroke-width="2.8" stroke-linejoin="round"/><circle cx="24" cy="22" r="5" stroke="#D4A017" stroke-width="2.6"/><path d="M24 27 V33" stroke="#D4A017" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="22" r="1.7" fill="#F4F0E8"/></svg>
-  </div>
-  <div style="margin-bottom:4px">
-    <h1 class="vault-display-title vault-home-title">VaultCap</h1>
-  </div>
-  <p style="font-size:1.0625rem;color:var(--label-2);margin-bottom:2px;font-weight:400" id="hWelcome">Everything you own, encrypted on your device</p>
-  <p style="font-size:0.8125rem;color:var(--label-3);margin-bottom:24px">by Capricorn Systems</p>
-  <!-- CTA -->
-  <button id="homeOpenBtn" data-act="R.showLock()" style="width:100%;min-height:50px;padding:0 22px;background:var(--tint);color:var(--on-tint);border:none;border-radius:14px;font-size:1.0625rem;font-weight:600;cursor:pointer;margin-bottom:10px;font-family:var(--font-ui);letter-spacing:-.01em;transition:transform .15s;touch-action:manipulation" class="vos-cta-lift">Open My Vault</button>
-  <button type="button" id="homeDemoLink" class="home-demo-link" data-act="VaultProfiles.startDemo()">Explore a sample vault</button>
-  <!-- Feature pills -->
-  <div style="display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:20px">
-    <span class="home-pill"><span data-vc-icon="lock" data-vc-size="12" aria-hidden="true"></span>Encrypted locally</span>
-    <span class="home-pill"><span data-vc-icon="package" data-vc-size="12" aria-hidden="true"></span>Offline-first</span>
-    <span class="home-pill"><span data-vc-icon="globe" data-vc-size="12" aria-hidden="true"></span>Any country</span>
-    <span class="home-pill"><span data-vc-icon="banknote" data-vc-size="12" aria-hidden="true"></span>Any currency</span>
-  </div>
-  <!-- Module grid -->
-  <div class="vault-panel vault-panel--home home-modules" style="width:100%;padding:16px;margin-bottom:20px">
-    <div style="font-size:0.8125rem;letter-spacing:.02em;text-transform:uppercase;color:var(--label-3);margin-bottom:10px;text-align:left">Everything you can manage</div>
-    <div id="homeModGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px"></div>
-  </div>
-  <!-- Appearance — Apple-style segmented selector -->
-  <div class="home-appearance" style="width:100%;margin-bottom:24px">
-    <div style="font-size:0.8125rem;letter-spacing:.02em;text-transform:uppercase;color:var(--label-3);margin-bottom:8px;text-align:left;padding-left:4px">Appearance</div>
-    <div id="homeThemes" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"></div>
-  </div>
+<div class="wt-front">
+  <span class="wt-pocket wt-pocket--open" aria-hidden="true"><i></i><i></i><i></i></span>
+  <h1 class="vault-display-title vault-home-title">VaultCap</h1>
+  <p id="hWelcome">Your cards and papers, on this device only</p>
+  <button id="homeOpenBtn" class="btn btn-p" data-act="R.showLock()">Open my wallet</button>
+  <button type="button" id="homeDemoLink" class="btn btn-g" data-act="VaultProfiles.startDemo()">Look through a sample wallet</button>
 </div>
 </div>
 
-<!-- ONBOARD -->
+<!-- WELCOME: an empty wallet, one card, a PIN, a recovery key (js/core/onboarding-flow.js) -->
 <div id="pgOnboard" style="display:none">
 <div class="ob-wrap">
-<div class="ob-prog" id="obProg"></div>
+<div class="ob-prog" id="obProg" hidden></div>
 
-<!-- Screen 1: Welcome -->
 <div class="ob-step on" id="ob1">
-<div class="cap-poster cap-poster--page"><img class="cap-poster__art" src="assets/welcome.webp" alt="" width="900" height="1440"><div class="cap-poster__copy"><p class="cap-poster__name">VaultCap</p><h1 class="cap-poster__line">Everything you own, locked in your phone.</h1><p class="cap-poster__sub">Banks, cards, documents and family papers, encrypted on this device. No account. No cloud. No subscription.</p><button type="button" class="cap-poster__go" data-act="OB.skipToPin()">Create my vault</button><button type="button" class="cap-poster__alt" data-act="OB.next(1)">Personalise first</button></div></div>
+<div class="wt-front">
+  <p class="wt-name">VaultCap</p>
+  <span class="wt-pocket wt-pocket--open" aria-hidden="true"><i></i><i></i><i></i></span>
+  <h1>This wallet is empty.</h1>
+  <p>Cards, passports and papers go in here. They stay on this device, locked with a PIN.</p>
+  <button type="button" class="btn btn-p" data-act="OB.start()">Put your first card in</button>
+  <button type="button" class="btn btn-g" data-act="VaultProfiles.startDemo()">Look through a sample wallet</button>
+</div>
 </div>
 
-<!-- Screen 2: User Type -->
-<div class="ob-step" id="ob-type">
-<h2 class="ob-title" style="font-size:1.375rem;margin-bottom:6px">What best describes you?</h2>
-<p class="ob-sub" style="margin-bottom:18px">We'll set up the right modules for you</p>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:340px;margin-bottom:24px">
-  <div data-act="OB.selectUserType('personal',this)" class="ob-type-card"
-    role="radio" tabindex="0" aria-checked="true" aria-label="Personal — Banks, cards, documents"
-    style="padding:16px 12px;border-radius:16px;background:var(--glass2);border:2px solid var(--accent);cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:.15s">
-    <span style="font-size:2rem" aria-hidden="true">👤</span>
-    <div style="font-size:0.8125rem;font-weight:700;color:var(--text)">Personal</div>
-    <div style="font-size:0.6875rem;color:var(--text3);line-height:1.3">Banks, cards, documents</div>
-  </div>
-  <div data-act="OB.selectUserType('family',this)" class="ob-type-card"
-    role="radio" tabindex="0" aria-checked="false" aria-label="Family — Full family overview"
-    style="padding:16px 12px;border-radius:16px;background:var(--glass);border:2px solid var(--border);cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:.15s">
-    <span style="font-size:2rem" aria-hidden="true">👨‍👩‍👧‍👦</span>
-    <div style="font-size:0.8125rem;font-weight:700;color:var(--text)">Family</div>
-    <div style="font-size:0.6875rem;color:var(--text3);line-height:1.3">Full family overview</div>
-  </div>
-  <div data-act="OB.selectUserType('business',this)" class="ob-type-card"
-    role="radio" tabindex="0" aria-checked="false" aria-label="Business — Business assets and accounts"
-    style="padding:16px 12px;border-radius:16px;background:var(--glass);border:2px solid var(--border);cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:.15s">
-    <span style="font-size:2rem" aria-hidden="true">💼</span>
-    <div style="font-size:0.8125rem;font-weight:700;color:var(--text)">Business</div>
-    <div style="font-size:0.6875rem;color:var(--text3);line-height:1.3">Business assets &amp; accounts</div>
-  </div>
-  <div data-act="OB.selectUserType('expat',this)" class="ob-type-card"
-    role="radio" tabindex="0" aria-checked="false" aria-label="Global Expat — Multi-country, multi-currency"
-    style="padding:16px 12px;border-radius:16px;background:var(--glass);border:2px solid var(--border);cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:.15s">
-    <span style="font-size:2rem" aria-hidden="true"><span data-vc-icon="arrows" data-vc-size="32" style="display:inline-flex;align-items:center;justify-content:center"></span></span>
-    <div style="font-size:0.8125rem;font-weight:700;color:var(--text)">Global Expat</div>
-    <div style="font-size:0.6875rem;color:var(--text3);line-height:1.3">Multi-country, multi-currency</div>
-  </div>
-</div>
-<button class="btn btn-p" data-act="OB.next(2)" style="width:100%;max-width:340px;padding:14px;font-weight:700">Continue →</button>
-<button data-act="OB.skipToPin()" style="margin-top:12px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">Set up later →</button>
-<button data-act="OB.back()" style="margin-top:8px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">← Back</button>
-</div>
+<div class="ob-step" id="ob-card"><div id="obCard"></div></div>
 
-<!-- Screen 3: Country -->
-<div class="ob-step" id="ob2">
-<h2 class="ob-title" style="font-size:1.375rem;margin-bottom:6px">Where do you manage finances?</h2>
-<p class="ob-sub" style="margin-bottom:20px">Any of 190+ countries. Pick home first, then any others you use.</p>
-<div id="ob-countries" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:340px;margin-bottom:10px"></div>
-<p style="font-size:0.6875rem;color:var(--text3);margin-bottom:24px">You can change this later in Settings</p>
-<button class="btn btn-p" data-act="OB.next(3)" style="width:100%;max-width:340px;padding:14px;font-weight:700">Continue →</button>
-<button data-act="OB.skipToPin()" style="margin-top:12px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">Set up later →</button>
-<button data-act="OB.back()" style="margin-top:12px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">← Back</button>
-</div>
-
-<!-- Screen 4: What to track -->
-<div class="ob-step" id="ob3">
-<h2 class="ob-title" style="font-size:1.375rem;margin-bottom:6px">What do you want to track?</h2>
-<p class="ob-sub" style="margin-bottom:18px">Select all that apply</p>
-<div id="ob-cats" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:340px;margin-bottom:24px"></div>
-<button class="btn btn-p" data-act="OB.next(4)" style="width:100%;max-width:340px;padding:14px;font-weight:700">Continue →</button>
-<button data-act="OB.skipToPin()" style="margin-top:12px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">Set up later →</button>
-<button data-act="OB.back()" style="margin-top:12px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">← Back</button>
-</div>
-
-<!-- Screen 5: PIN setup -->
 <div class="ob-step" id="ob4">
-<div style="font-size:3rem;animation:float 3s ease-in-out infinite;line-height:1;margin-bottom:10px"><span data-vc-icon="key" data-vc-size="48" style="display:inline-flex;align-items:center;justify-content:center"></span></div>
-<h2 class="ob-title" style="font-size:1.5rem;margin-bottom:6px">Secure Your Vault</h2>
-<p class="ob-sub" style="margin-bottom:16px">Choose a 6-digit PIN. Next screen shows a recovery key — save it once.</p>
+<h2 class="ob-title" style="font-size:1.5rem;margin-bottom:6px">Choose your PIN</h2>
+<p class="ob-sub" style="margin-bottom:16px">Six digits. It opens your wallet on this device.</p>
 <div style="width:100%;max-width:300px;display:flex;flex-direction:column;gap:0">
   <div style="margin-bottom:10px">
     <div style="font-size:0.6875rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text2);margin-bottom:7px;text-align:left">PIN (6 digits)</div>
@@ -372,36 +240,23 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
   <div id="ob-pinmatch" style="height:20px;text-align:center;font-size:0.75rem;margin-bottom:6px"></div>
   <div class="ferr" id="ob-perr" style="text-align:center;min-height:16px;margin-bottom:4px"></div>
 </div>
-<button class="btn btn-p" data-act="OB.finish()" style="width:100%;max-width:300px;padding:16px;font-size:1rem;border-radius:16px;margin-top:4px">Create vault →</button>
-<div style="font-size:0.6875rem;color:var(--text3);margin-top:10px;text-align:center;line-height:1.5;max-width:280px">PIN unlocks this device. Recovery key restores vault if you forget PIN or change phones. Free forever — data stays on your device.</div>
-<button data-act="OB.back()" style="margin-top:10px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">← Back</button>
+<button class="btn btn-p" data-act="OB.finish()" style="width:100%;max-width:300px;padding:16px;font-size:1rem;border-radius:16px;margin-top:4px">Close the wallet</button>
+<div style="font-size:0.6875rem;color:var(--text3);margin-top:10px;text-align:center;line-height:1.5;max-width:280px">Everything is encrypted with it and stays here. Next, a recovery key in case you forget it.</div>
+<button data-act="OB.back()" style="margin-top:10px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">Back</button>
 </div>
 
-<!-- Screen 5: Recovery Key -->
 <div class="ob-step" id="ob5">
-<div style="font-size:3rem;line-height:1;margin-bottom:12px"><span data-vc-icon="key" data-vc-size="48" style="display:inline-flex;align-items:center;justify-content:center"></span></div>
-<h2 class="ob-title" style="font-size:1.5rem;margin-bottom:6px">Your Recovery Key</h2>
-<p class="ob-sub" style="font-size:0.8125rem;margin-bottom:16px;max-width:300px">This is your vault's master key. Store it somewhere safe — a password manager, printed paper, or a secure note.</p>
+<h2 class="ob-title" style="font-size:1.5rem;margin-bottom:6px">Your recovery key</h2>
+<p class="ob-sub" style="font-size:0.8125rem;margin-bottom:16px;max-width:300px">Write it on paper or keep it in a password manager.</p>
 <div id="ob-recovery-key" style="background:var(--glass);border:2px solid var(--accent);border-radius:12px;padding:18px;text-align:center;font-family:var(--mono,monospace);font-size:1.05rem;font-weight:700;letter-spacing:.08em;color:var(--accent);margin-bottom:12px;word-break:break-all;max-width:320px;width:100%;min-height:54px;display:flex;align-items:center;justify-content:center">Generating…</div>
 <div id="ob-recovery-copy" style="display:none;gap:8px;margin-bottom:16px;width:100%;max-width:320px">
-  <button type="button" class="btn btn-s btn-sm" style="flex:1" data-act="OB.copyRecoveryKey()"><span data-vc-icon="list" data-vc-size="28" style="display:inline-flex;align-items:center;justify-content:center"></span> Copy Key</button>
+  <button type="button" class="btn btn-s btn-sm" style="flex:1" data-act="OB.copyRecoveryKey()">Copy key</button>
 </div>
-<div style="background:rgba(201,162,39,0.1);border:1px solid rgba(201,162,39,0.3);border-radius:12px;padding:12px 16px;margin-bottom:20px;max-width:320px;width:100%;text-align:left">
+<div style="padding:0;margin-bottom:20px;max-width:320px;width:100%;text-align:left">
   <div class="vc-backup-gate-label" style="font-size:0.75rem;font-weight:600;margin-bottom:4px">Save before continuing</div>
-  <div style="font-size:0.75rem;color:var(--text3);line-height:1.5">If you ever forget your PIN, this key is the only way to restore your vault. We don't store it anywhere — only you have it.</div>
+  <div style="font-size:0.75rem;color:var(--text3);line-height:1.5">If you forget your PIN, this key is the only way back in. Nobody else has a copy.</div>
 </div>
-<button class="btn btn-p" data-act="OB.next(6)" style="width:100%;max-width:300px;padding:16px;font-size:0.9375rem;font-weight:700;border-radius:16px">I've saved my key <span data-vc-icon="target" data-vc-size="15" class="vc-ic-inline" style="display:inline-flex;vertical-align:middle;margin-right:.35em"></span></button>
-</div>
-
-<!-- Screen 6: Ready -->
-<div class="ob-step" id="ob6">
-<div class="ob-mark ob-mark--ready" style="margin-bottom:16px"><img src="icons/mark.svg" alt="" class="vc-mark" width="64" height="64"></div>
-<h2 class="ob-title" style="font-size:1.875rem;font-weight:900;letter-spacing:-0.03em;margin-bottom:8px">Your vault is live.</h2>
-<p class="ob-sub" style="font-size:0.875rem;margin-bottom:20px;max-width:280px;line-height:1.6">AES-256-GCM encrypted. On your device only. No account, no subscription.</p>
-<input class="inp" id="ob-name" placeholder="What should we call you? (optional)" maxlength="28" style="font-size:0.9375rem;text-align:center;max-width:300px;margin-bottom:16px">
-<div id="ob-ready-stats" style="background:var(--glass);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;width:100%;max-width:300px;text-align:left;margin-bottom:20px"></div>
-<button class="btn btn-p" data-act="OB.complete()" style="width:100%;max-width:300px;padding:16px;font-size:1rem;font-weight:700;border-radius:16px;letter-spacing:-0.01em">Enter my vault →</button>
-<p style="font-size:0.6875rem;color:var(--text3);margin-top:14px;max-width:260px;line-height:1.5;text-align:center">You can add banks, documents, cards, and investments at any time. Start with whatever matters most.</p>
+<button class="btn btn-p" data-act="OB.complete()" style="width:100%;max-width:300px;padding:16px;font-size:0.9375rem;font-weight:700;border-radius:16px">I've saved it</button>
 </div>
 
 </div>
@@ -410,79 +265,75 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
 <!-- MAIN APP -->
 <div class="app" id="app" style="display:none">
 <div class="sidebar" id="sidebar" role="navigation" aria-label="VaultCap sidebar">
-<div class="sb-logo"><div class="sb-logo-row"><div style="display:flex;align-items:center;gap:8px;min-width:0"><img src="icons/mark.svg" alt="" class="vc-mark" width="32" height="32" aria-hidden="true"><h1 style="font-size:1rem;letter-spacing:-0.3px;white-space:nowrap">VaultCap</h1></div><button class="sb-tog" data-act="toggleSidebar()" aria-label="Collapse sidebar" data-vc-icon="menu" data-vc-size="16"></button></div><p id="sbUser" style="font-size:0.6875rem;color:var(--text3);margin-top:3px">Capricorn Systems</p></div>
+<div class="sb-logo"><div class="sb-logo-row"><div style="display:flex;align-items:center;gap:8px;min-width:0"><h1 style="font-size:1rem;letter-spacing:-0.3px;white-space:nowrap">VaultCap</h1></div><button class="sb-tog" data-act="toggleSidebar()" aria-label="Collapse sidebar" data-vc-icon="menu" data-vc-size="16"></button></div><p id="sbUser" style="font-size:0.6875rem;color:var(--text3);margin-top:3px">Capricorn Systems</p></div>
 <nav class="sb-nav" id="sbNav" aria-label="Main navigation"></nav>
 <div class="sb-bot">
-<button class="btn btn-g btn-full btn-sm" data-act="CMD.open()" style="margin-bottom:4px;justify-content:flex-start;gap:10px">⌘K <span style="color:var(--text3);font-size:0.6875rem">Search everything</span></button>
+<button class="btn btn-g btn-full btn-sm" data-act="CMD.open()" style="margin-bottom:4px;justify-content:flex-start;gap:10px"><span data-vc-icon="search" data-vc-size="16" aria-hidden="true"></span>Search<kbd>⌘K</kbd></button>
 <div style="display:flex;gap:6px">
-<button class="btn btn-g btn-sm" data-act="togglePrivacy()" id="privBtn" style="flex:1" title="Privacy" data-vc-icon="eye-off" data-vc-size="18"></button>
-<button class="btn btn-g btn-sm" data-act="ExIm.export('vos')" style="flex:1" title="Backup" data-vc-icon="share" data-vc-size="18"></button>
-<button class="btn btn-g btn-sm" data-act="R.lock()" style="flex:1" title="Lock vault" data-vc-icon="lock" data-vc-size="18"></button>
+<button class="btn btn-g btn-sm" data-act="togglePrivacy()" id="privBtn" style="flex:1" title="Privacy" aria-label="Hide figures" data-vc-icon="eye-off" data-vc-size="18"></button>
+<button class="btn btn-g btn-sm" data-act="ExIm.export('vos')" style="flex:1" title="Backup" aria-label="Back up" data-vc-icon="share" data-vc-size="18"></button>
+<button class="btn btn-g btn-sm" data-act="R.lock()" style="flex:1" title="Lock vault" aria-label="Lock vault" data-vc-icon="lock" data-vc-size="18"></button>
 </div>
 </div>
 </div>
 <main class="main" id="mainPages" aria-label="Vault content">
 <!-- Pages rendered dynamically -->
 <div class="page on" id="pg-dashboard">
-<div class="ph" style="flex-direction:column;align-items:flex-start;gap:2px;padding-bottom:10px"><div style="display:flex;align-items:center;width:100%;gap:8px;min-width:0"><div style="flex:1;min-width:0;overflow:hidden"><div id="dashGreet" style="overflow:hidden;min-width:0"></div><div id="dashDate" style="font-size:0.6875rem;color:var(--text3);margin-top:1px"></div></div>
-<div style="display:flex;align-items:center;gap:4px;flex-shrink:0;position:relative" class="dash-toolbar">
-<button class="btn btn-g btn-sm" id="currBtn" data-act="Dash.toggleCurrency()" title="Display currency" style="min-width:44px;padding:6px 8px;font-size:0.6875rem">GBP</button>
-<button type="button" class="icb dash-act-desktop" id="dashSettingsBtn" data-act="R.goto('settings')" title="Settings" aria-label="Settings" style="width:44px;height:44px;min-width:44px;min-height:44px" data-vc-icon="settings" data-vc-size="18"></button>
-<button type="button" class="btn btn-g btn-sm dash-act-desktop" data-act="CMD.open()" style="padding:6px 8px;font-size:0.6875rem;display:none" id="dashCmdBtn">⌘K</button>
-<button type="button" class="icb dash-act-desktop" id="dashPrivacyBtn" data-act="togglePrivacy()" title="Privacy" aria-label="Privacy" style="width:44px;height:44px;min-width:44px;min-height:44px" data-vc-icon="eye-off" data-vc-size="18"></button>
-<button type="button" class="icb dash-act-desktop" id="dashLockBtn" data-act="R.lock()" title="Lock vault" aria-label="Lock vault" style="width:44px;height:44px;min-width:44px;min-height:44px" data-vc-icon="lock" data-vc-size="18"></button>
-<button type="button" class="icb" id="dashAddBtn" data-act="FAB.toggle()" title="Add" aria-label="Add to vault" aria-haspopup="menu" style="width:44px;height:44px;min-width:44px;min-height:44px" data-vc-icon="plus" data-vc-size="18"></button>
-<button type="button" class="icb dash-act-more" id="dashMoreBtn" data-act="Dash.toggleMore(event)" title="More actions" aria-label="More actions" style="width:44px;height:44px;min-width:44px;min-height:44px" data-vc-icon="more" data-vc-size="18"></button>
+<div class="ph wt-head"><div id="dashGreet" class="wt-sr"><h2>Your wallet</h2></div>
+<input class="inp wt-q" id="wlQ" type="search" placeholder="Search your wallet" aria-label="Search your wallet" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-act-input="Wallet.search(this.value)" data-act-keydown="Wallet.searchKey(event)">
+<button type="button" class="wt-tool" id="dashAddBtn" data-act="FAB.toggle()" aria-label="Add to wallet" aria-haspopup="menu">Add</button>
+<button type="button" class="wt-tool" id="dashMoreBtn" data-act="Dash.toggleMore(event)" aria-label="More actions" aria-haspopup="menu">More</button>
 <div class="dash-more-menu" id="dashMoreMenu" role="menu" aria-hidden="true" hidden inert>
-<button type="button" class="dash-more-item" role="menuitem" data-act="R.goto('settings');Dash.closeMore()"><span data-vc-icon="settings" data-vc-size="16"></span>Settings</button>
-<button type="button" class="dash-more-item" role="menuitem" data-act="CMD.open();Dash.closeMore()"><span data-vc-icon="search" data-vc-size="16"></span>Search</button>
-<button type="button" class="dash-more-item" role="menuitem" data-act="togglePrivacy();Dash.closeMore()"><span data-vc-icon="eye-off" data-vc-size="16"></span>Privacy</button>
-<button type="button" class="dash-more-item" role="menuitem" data-act="R.lock();Dash.closeMore()"><span data-vc-icon="lock" data-vc-size="16"></span>Lock vault</button>
-</div></div></div></div>
+<button type="button" class="dash-more-item" role="menuitem" data-act="R.lock();Dash.closeMore()">Lock</button>
+<button type="button" class="dash-more-item" role="menuitem" data-act="togglePrivacy();Dash.closeMore()">Hide figures</button>
+<button type="button" class="dash-more-item" role="menuitem" data-act="Dash.closeMore();openMore()">All pages</button>
+<button type="button" class="dash-more-item" role="menuitem" data-act="R.goto('settings');Dash.closeMore()">Settings</button>
+</div></div>
 <div class="pb" id="dashBody"></div>
 </div>
-<div class="page" id="pg-banks"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Banking</span><span class="cap-title">Banks</span></h2><div style="display:flex;gap:6px"><button class="btn btn-p btn-sm" data-act="Banks.openAdd()">+ Add</button></div></div><div class="pb" id="bList"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="bQ" placeholder="Search banks..." data-act-input="Banks.render()" style="padding-left:36px;padding-right:100px"><div class="sq-sort"><select class="inp btn-sm" id="bSort" aria-label="Sort banks" data-act-change="Banks.render()" style="padding:5px 7px;width:auto;font-size:0.6875rem"><option value="name">A-Z</option><option value="country">Country</option><option value="fav">Fav</option><option value="recent">Recent</option></select></div></div><div class="chips" id="bChips"></div><div id="bItems"></div></div></div>
-<div class="page" id="pg-cards"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Banking</span><span class="cap-title">Cards</span></h2><div style="display:flex;gap:6px"><button class="btn btn-p btn-sm" data-act="Cards.openAdd()">+ Add</button></div></div><div class="pb"><div id="cWallet" style="margin-bottom:12px"></div><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="cQ" placeholder="Search cards..." data-act-input="Cards.render()" style="padding-left:36px;padding-right:100px"><div class="sq-sort"><select class="inp btn-sm" id="cSort" aria-label="Sort cards" data-act-change="Cards.render()" style="padding:5px 7px;width:auto;font-size:0.6875rem"><option value="name">A-Z</option><option value="expiry">Expiry</option><option value="network">Network</option><option value="recent">Recent</option></select></div></div><div class="chips" id="cChips"></div><div id="cItems"></div></div></div>
-<div class="page" id="pg-investments"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Investments</span></h2><button class="btn btn-p btn-sm" data-act="Inv.openAdd()">+ Add</button></div><div class="pb"><div id="invSummary"></div><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="invQ" placeholder="Search..." data-act-input="Inv.render()" style="padding-left:36px;padding-right:100px"><div class="sq-sort"><select class="inp btn-sm" id="invSort" aria-label="Sort investments" data-act-change="Inv.render()" style="padding:5px 7px;width:auto;font-size:0.6875rem"><option value="name">A-Z</option><option value="value">Value ↓</option><option value="pnl">P&L</option></select></div></div><div class="chips" id="invChips"></div><div id="invItems"></div></div></div>
+<div class="page" id="pg-banks"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Banking</span><span class="cap-title">Banks</span></h2><div style="display:flex;gap:6px"><button class="btn btn-p btn-sm" data-act="Banks.openAdd()">+ Add</button></div></div><div class="pb" id="bList"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="bQ" aria-label="Search banks" placeholder="Search" data-act-input="Banks.render()" ><div class="sq-sort"><select class="inp btn-sm" id="bSort" aria-label="Sort banks" data-act-change="Banks.render()" style="padding:5px 7px;width:auto;font-size:0.6875rem"><option value="name">A-Z</option><option value="country">Country</option><option value="fav">Fav</option><option value="recent">Recent</option></select></div></div><div class="chips" id="bChips"></div><div id="bItems"></div></div></div>
+<div class="page" id="pg-cards"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Banking</span><span class="cap-title">Cards</span></h2><div style="display:flex;gap:6px"><button class="btn btn-p btn-sm" data-act="Cards.openAdd()">+ Add</button></div></div><div class="pb"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="cQ" aria-label="Search cards" placeholder="Search" data-act-input="Cards.render()" ><div class="sq-sort"><select class="inp btn-sm" id="cSort" aria-label="Sort cards" data-act-change="Cards.render()" style="padding:5px 7px;width:auto;font-size:0.6875rem"><option value="name">A-Z</option><option value="expiry">Expiry</option><option value="network">Network</option><option value="recent">Recent</option></select></div></div><div class="chips" id="cChips"></div><div id="cItems"></div></div></div>
+<div class="page" id="pg-investments"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Investments</span></h2><button class="btn btn-p btn-sm" data-act="Inv.openAdd()">+ Add</button></div><div class="pb"><div id="invSummary"></div><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="invQ" aria-label="Search" placeholder="Search" data-act-input="Inv.render()" ><div class="sq-sort"><select class="inp btn-sm" id="invSort" aria-label="Sort investments" data-act-change="Inv.render()" style="padding:5px 7px;width:auto;font-size:0.6875rem"><option value="name">A-Z</option><option value="value">Value, high to low</option><option value="pnl">P&L</option></select></div></div><div class="chips" id="invChips"></div><div id="invItems"></div></div></div>
 <div class="page" id="pg-cash"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Banking</span><span class="cap-title">Cash</span></h2><button class="btn btn-p btn-sm" data-act="Cash.openAdd()">+ Add</button></div><div class="pb"><div id="cashSummary"></div><div id="cashItems"></div></div></div>
-<div class="page" id="pg-loans"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Cashflow</span><span class="cap-title">Loans</span></h2></div><div class="pb"><div id="loanSummary"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px"><button style="padding:14px;font-size:0.875rem;font-weight:700;background:rgba(239,68,68,.12);border:1.5px solid var(--err);color:var(--err);border-radius:var(--r);cursor:pointer;transition:background .15s" data-act="Loans.openAdd('borrowed')"><span data-vc-icon="arrow-right" data-vc-size="14" style="display:inline-flex;align-items:center;justify-content:center"></span> I Owe</button><button style="padding:14px;font-size:0.875rem;font-weight:700;background:rgba(34,197,94,.12);border:1.5px solid var(--ok);color:var(--ok);border-radius:var(--r);cursor:pointer;transition:background .15s" data-act="Loans.openAdd('lent')"><span data-vc-icon="undo" data-vc-size="14" aria-hidden="true"></span> They Owe Me</button></div><div id="loanItems"></div></div></div>
-<div class="page" id="pg-friends"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Contacts</span></h2><button class="btn btn-p btn-sm" data-act="Friends.openAdd()">+ Add</button></div><div class="pb"><div id="friendSummary"></div><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="friendQ" placeholder="Search contacts..." data-act-input="Friends.render()" style="padding-left:36px"></div><div id="friendItems"></div></div></div>
+<div class="page" id="pg-loans"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Cashflow</span><span class="cap-title">Loans</span></h2><button class="btn btn-p btn-sm" data-act="Loans.openAdd()">+ Add</button></div><div class="pb"><div id="loanSummary"></div><div id="loanItems"></div></div></div>
+<div class="page" id="pg-friends"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Contacts</span></h2><button class="btn btn-p btn-sm" data-act="Friends.openAdd()">+ Add</button></div><div class="pb"><div id="friendSummary"></div><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="friendQ" aria-label="Search contacts" placeholder="Search" data-act-input="Friends.render()"></div><div id="friendItems"></div></div></div>
 <div class="page" id="pg-family"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Home</span><span class="cap-title">Family</span></h2><button class="btn btn-p btn-sm" data-act="Family.openAddMember(false)">+ Add</button></div><div class="pb" id="pg-family-body"></div></div>
-<div class="page" id="pg-finance-home"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Money</span><span class="cap-title">Banking & Cashflow</span></h2></div><div class="pb" id="finance-home-body"></div></div>
-<div class="page" id="pg-vault-home"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Identity</span></h2></div><div class="pb" id="vault-home-body"></div></div>
-<div class="page" id="pg-assets-home"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Holdings</span></h2></div><div class="pb" id="assets-home-body"></div></div>
-<div class="page" id="pg-sims"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">SIM Cards</span></h2><button class="btn btn-p btn-sm" data-act="Sims.openAdd()">+ Add</button></div><div class="pb"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="simQ" placeholder="Search SIMs..." data-act-input="Sims.render()" style="padding-left:36px;padding-right:100px"><div class="sq-sort"><select class="inp btn-sm" id="simSort" aria-label="Sort SIMs" data-act-change="Sims.render()" style="padding:5px 7px;width:auto;font-size:0.6875rem"><option value="network">Network</option><option value="country">Country</option><option value="status">Status</option></select></div></div><div class="chips" id="simChips"></div><div id="simItems"></div></div></div>
+<div class="page" id="pg-finance-home"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Money</span><span class="cap-title">Money</span></h2><button class="btn btn-g btn-sm" id="currBtn" data-act="Dash.toggleCurrency()" aria-label="Display currency">GBP</button></div><div class="pb" id="finance-home-body"></div></div>
+<div class="page" id="pg-vault-home"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Papers</span></h2></div><div class="pb" id="vault-home-body"></div></div>
+<div class="page" id="pg-people-home"><div class="ph"><h2 class="cap-h2"><span class="cap-title">People</span></h2></div><div class="pb" id="people-home-body"></div></div>
+<div class="page" id="pg-assets-home"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Wealth</span></h2></div><div class="pb" id="assets-home-body"></div></div>
+<div class="page" id="pg-sims"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">SIM cards</span></h2><button class="btn btn-p btn-sm" data-act="Sims.openAdd()">+ Add</button></div><div class="pb"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="simQ" aria-label="Search SIMs" placeholder="Search" data-act-input="Sims.render()" ><div class="sq-sort"><select class="inp btn-sm" id="simSort" aria-label="Sort SIMs" data-act-change="Sims.render()" style="padding:5px 7px;width:auto;font-size:0.6875rem"><option value="network">Network</option><option value="country">Country</option><option value="status">Status</option></select></div></div><div class="chips" id="simChips"></div><div id="simItems"></div></div></div>
 <div class="page" id="pg-assets"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Property</span></h2><button class="btn btn-p btn-sm" data-act="Assets.openAdd()">+ Add</button></div><div class="pb"><div class="chips" id="aChips"></div><div id="aItems"></div></div></div>
 <div class="page" id="pg-expenses"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Cashflow</span><span class="cap-title">Expenses</span></h2><button class="btn btn-p btn-sm" data-act="Exp.openAdd()">+ Add</button></div><div class="pb"><div id="expSummary"></div><div class="chips" id="expChips"></div><div id="expItems"></div></div></div>
-<div class="page" id="pg-emails"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Email Identities</span></h2><button class="btn btn-p btn-sm" data-act="Emails.openAdd()">+ Add</button></div><div class="pb"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="emailQ" placeholder="Search emails..." data-act-input="Emails.render()" style="padding-left:36px"></div><div id="emailItems"></div></div></div>
-<div class="page" id="pg-gadgets"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Gadgets & Devices</span></h2><button class="btn btn-p btn-sm" data-act="Gadgets.openAdd()">+ Add</button></div><div class="pb"><div class="chips" id="gChips"></div><div id="gItems"></div></div></div>
-<div class="page" id="pg-digital"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Digital Services</span></h2><button class="btn btn-p btn-sm" data-act="Digital.openAdd()">+ Add</button></div><div class="pb"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="digQ" placeholder="Search..." data-act-input="Digital.render()" style="padding-left:36px"></div><div id="digItems"></div></div></div>
+<div class="page" id="pg-emails"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Emails</span></h2><button class="btn btn-p btn-sm" data-act="Emails.openAdd()">+ Add</button></div><div class="pb"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="emailQ" aria-label="Search emails" placeholder="Search" data-act-input="Emails.render()"></div><div id="emailItems"></div></div></div>
+<div class="page" id="pg-gadgets"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Gadgets</span></h2><button class="btn btn-p btn-sm" data-act="Gadgets.openAdd()">+ Add</button></div><div class="pb"><div class="chips" id="gChips"></div><div id="gItems"></div></div></div>
+<div class="page" id="pg-digital"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Digital</span></h2><button class="btn btn-p btn-sm" data-act="Digital.openAdd()">+ Add</button></div><div class="pb"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="digQ" aria-label="Search" placeholder="Search" data-act-input="Digital.render()"></div><div id="digItems"></div></div></div>
 <div class="page" id="pg-alerts"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Alerts</span></h2></div><div class="pb" id="alertBody"></div></div>
-<div class="page" id="pg-documents"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Documents</span></h2></div><div style="padding:6px 14px 0"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="docsQ" placeholder="Search documents..." data-act-input="DocsModule.render()" style="width:100%;box-sizing:border-box;padding-left:38px"></div></div><div id="docsChips" class="chips" style="padding:4px 14px 4px"></div><div class="pb" id="docsItems"></div></div>
+<div class="page" id="pg-documents"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Identity</span><span class="cap-title">Documents</span></h2></div><div class="lg-pad"><div class="sq"><span class="sq-ic" data-vc-icon="search" data-vc-size="14" aria-hidden="true"></span><input class="inp" id="docsQ" aria-label="Search documents" placeholder="Search" data-act-input="DocsModule.render()" style="width:100%;box-sizing:border-box;padding-left:38px"></div></div><div id="docsChips" class="chips" style="padding:4px 14px 4px"></div><div class="pb" id="docsItems"></div></div>
 <div class="page" id="pg-vehicles"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Vehicles</span></h2><button class="btn btn-p btn-sm" data-act="Vehicles.openAdd()">+ Add</button></div><div class="pb" id="vItems"></div></div>
 <div class="page" id="pg-reminders"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Reminders</span></h2></div><div class="pb" id="reminderBody"></div></div>
-<div class="page" id="pg-search"><div class="pb" id="searchBody" style="padding-top:0"></div></div>
-<div class="page" id="pg-import"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Smart Import</span></h2></div><div class="pb" id="aiImportBody"></div></div>
+<div class="page" id="pg-search"><div class="ph"><h2 class="cap-h2"><span class="cap-title">Search</span></h2></div><div class="pb" id="searchBody" style="padding-top:0"></div></div>
+<div class="page" id="pg-import"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Smart import</span></h2></div><div class="pb" id="aiImportBody"></div></div>
 <div class="page" id="pg-timeline"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Timeline</span></h2></div><div class="pb" id="timelineBody"></div></div>
-<div class="page" id="pg-security"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">System</span><span class="cap-title">Security Center</span></h2></div><div class="pb" id="securityBody"></div></div>
-<div class="page" id="pg-backup"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">System</span><span class="cap-title">Backup Center</span></h2></div><div class="pb" id="backupBody"></div></div>
+<div class="page" id="pg-security"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">System</span><span class="cap-title">Security center</span></h2></div><div class="pb" id="securityBody"></div></div>
+<div class="page" id="pg-backup"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">System</span><span class="cap-title">Backup</span></h2></div><div class="pb" id="backupBody"></div></div>
 <div class="page" id="pg-recovery"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Recovery</span></h2></div><div class="pb" id="recoveryBody"></div></div>
 <div class="page" id="pg-workspace"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Workspaces</span></h2></div><div class="pb" id="workspaceBody"></div></div>
 <div class="page" id="pg-trash"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Trash</span></h2></div><div class="pb" id="trashBody"></div></div>
-<div class="page" id="pg-sync"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Sync Devices</span></h2></div><div class="pb" id="syncBody"></div></div>
+<div class="page" id="pg-sync"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Sync</span></h2></div><div class="pb" id="syncBody"></div></div>
 <div class="page" id="pg-currency"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Planning</span><span class="cap-title">Currency</span></h2></div><div class="pb" id="pg-currency-body"></div></div>
-<div class="page" id="pg-gold"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Precious Metals</span></h2></div><div class="pb" id="pg-gold-body"></div></div>
+<div class="page" id="pg-gold"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Precious metals</span></h2></div><div class="pb" id="pg-gold-body"></div></div>
 <div class="page" id="pg-zakat"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Planning</span><span class="cap-title">Zakat</span></h2></div><div class="pb" id="pg-zakat-body"></div></div>
-<div class="page" id="pg-payids"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Banking</span><span class="cap-title">Payment Handles</span></h2></div><div class="pb" id="pg-payids-body"></div></div>
+<div class="page" id="pg-payids"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Banking</span><span class="cap-title">Payment handles</span></h2></div><div class="pb" id="pg-payids-body"></div></div>
 <div class="page" id="pg-remits"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Cashflow</span><span class="cap-title">Remittances</span></h2></div><div class="pb" id="pg-remits-body"></div></div>
 <div class="page" id="pg-giving"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Cashflow</span><span class="cap-title">Giving</span></h2></div><div class="pb" id="pg-giving-body"></div></div>
-<div class="page" id="pg-bc"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Cashflow</span><span class="cap-title" id="bc-title">Savings Circles</span></h2></div><div class="pb" id="pg-bc-body"></div></div>
-<div class="page" id="pg-bonds"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Prize Bonds</span></h2></div><div class="pb" id="pg-bonds-body"></div></div>
+<div class="page" id="pg-bc"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Cashflow</span><span class="cap-title" id="bc-title">Savings circle (BC)</span></h2></div><div class="pb" id="pg-bc-body"></div></div>
+<div class="page" id="pg-bonds"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Wealth</span><span class="cap-title">Bonds</span></h2></div><div class="pb" id="pg-bonds-body"></div></div>
 <div class="page" id="pg-emergency"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Emergency</span></h2></div><div class="pb" id="pg-emergency-body"></div></div>
-<div class="page" id="pg-recovery-center"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Vault Recovery</span></h2></div><div class="pb" id="pg-recovery-body"></div></div>
-<div class="page" id="pg-help"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">System</span><span class="cap-title">Help & Guide</span></h2></div><div class="pb" id="pg-help-body"></div></div>
-<div class="page" id="pg-credit"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Planning</span><span class="cap-title">Credit Score</span></h2></div><div class="pb" id="pg-credit-body"></div></div>
-<div class="page" id="pg-tax"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Planning</span><span class="cap-title">Tax Calculator</span></h2></div><div class="pb" id="pg-tax-body"></div></div>
+<div class="page" id="pg-recovery-center"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Tools</span><span class="cap-title">Vault recovery</span></h2></div><div class="pb" id="pg-recovery-body"></div></div>
+<div class="page" id="pg-help"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">System</span><span class="cap-title">Help</span></h2></div><div class="pb" id="pg-help-body"></div></div>
+<div class="page" id="pg-credit"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Planning</span><span class="cap-title">Credit score</span></h2></div><div class="pb" id="pg-credit-body"></div></div>
+<div class="page" id="pg-tax"><div class="ph"><h2 class="cap-h2"><span class="cap-kicker">Planning</span><span class="cap-title">Tax</span></h2></div><div class="pb" id="pg-tax-body"></div></div>
 <div class="page" id="pg-settings">
 <div class="settings-chrome">
 <div class="ph" style="border-bottom:none;padding-bottom:8px;display:flex;align-items:center;gap:10px">
@@ -493,12 +344,13 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
 </div>
 <div class="pb" id="settBody"></div>
 </div>
-</div>
 </main>
+<aside class="lg-inspector" id="lgInspector" aria-label="Inspector"></aside>
+</div>
 
 <!-- FAB -->
 <div class="fab-scrim" id="fabScrim" data-act="FAB.close()" aria-hidden="true"></div>
-<button class="fab" id="fab" data-act="FAB.toggle()" aria-label="Add item" aria-haspopup="true" aria-expanded="false">＋</button>
+<button class="fab" id="fab" data-act="FAB.toggle()" aria-label="Add item" aria-haspopup="true" aria-expanded="false"><span data-vc-icon="plus" data-vc-size="22" aria-hidden="true"></span></button>
 <div class="fab-menu" id="fabMenu" role="menu" aria-label="Quick actions"></div>
 
 <!-- BOTTOM TABS -->
@@ -512,13 +364,10 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
 
 <!-- THEME PICKER -->
 <div class="overlay" id="themeOv" aria-hidden="true" data-act="if(event.target===this)ThemeEngine.closePicker()">
-<div class="modal" style="max-width:460px"><div class="mhandle"></div><div class="mh"><h3><span data-vc-icon="grid" data-vc-size="28" style="display:inline-flex;align-items:center;justify-content:center"></span> Appearance</h3><button class="icb" data-act="ThemeEngine.closePicker()" aria-label="Close"><span data-vc-icon="xmark" data-vc-size="16" aria-hidden="true"></span></button></div><div class="mb" id="themePicker"></div></div>
+<div class="modal" style="max-width:460px"><div class="mhandle"></div><div class="mh"><span class="mh-lead"></span><h3>Appearance</h3><span class="mh-trail"><button class="icb" data-act="ThemeEngine.closePicker()" aria-label="Close"><span data-vc-icon="xmark" data-vc-size="16" aria-hidden="true"></span></button></span></div><div class="mb" id="themePicker"></div></div>
 </div>
 
 <script src="js/boot-load.js"></script>
-<script src="js/halo-mark.js" defer></script>
-<script src="js/alive.js" defer></script>
-<script src="js/motion.js" defer></script>
 
 
 </body>

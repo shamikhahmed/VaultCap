@@ -2388,7 +2388,7 @@ const SMART_DB = {
     setTimeout(() => {
       const cc = document.getElementById('bf-cc');
       if (cc && cc.value !== match.country) {
-        cc.value = match.country;
+        U.setCC('bf-cc', match.country);
         if (typeof Banks !== 'undefined' && Banks._onCountryChange) Banks._onCountryChange(match.country);
       }
       const cur = document.getElementById('bf-cur'); if (cur) cur.value = match.currency;
@@ -2403,7 +2403,7 @@ const SMART_DB = {
       const net = document.getElementById('cf-net'); if (net) net.value = match.network;
       const type = document.getElementById('cf-type'); if (type) type.value = match.type;
       const cat = document.getElementById('cf-cat'); if (cat) cat.value = match.category;
-      const cc = document.getElementById('cf-cc'); if (cc) cc.value = match.country;
+      U.setCC('cf-cc', match.country);
       // Pre-select linked bank in form when user has that bank (or catalog match)
       const bankSel = document.getElementById('cf-mybank');
       if (bankSel && typeof VaultRelations !== 'undefined') {
@@ -2429,7 +2429,7 @@ const SMART_DB = {
     setTimeout(() => {
       const tick = document.getElementById('if-tick'); if (tick && match.ticker) tick.value = match.ticker;
       const type = document.getElementById('if-type'); if (type) type.value = match.type;
-      const cc = document.getElementById('if-cc'); if (cc && match.country) cc.value = match.country;
+      U.setCC('if-cc', match.country);
       const cur = document.getElementById('if-cur'); if (cur) cur.value = match.currency;
       const broker = document.getElementById('if-broker'); if (broker && match.broker) broker.value = match.broker;
     }, 50);

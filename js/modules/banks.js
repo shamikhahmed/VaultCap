@@ -35,10 +35,6 @@ function getBankLogo(bankName, size) {
 const Banks={
   _showArchived: false,
   render(){
-    if (!S._bankFilterInit && S.user?.country && ['PK','GB','AE','US'].includes(S.user.country)) {
-      S.bF = S.user.country;
-      S._bankFilterInit = true;
-    }
     const q=(document.getElementById('bQ')?.value||'').toLowerCase();
     const sort=document.getElementById('bSort')?.value||'name';
     const f=S.bF;
@@ -72,7 +68,7 @@ const Banks={
       return;
     }
     const byCC={};data.forEach(b=>{const k=b.country||'OTHER';(byCC[k]=byCC[k]||[]).push(b);});
-    el.innerHTML=archiveToggle+Object.entries(byCC).map(([cc,items])=>`<div><div class="csec-h"><span class="vc-ix-232">${U.flag(cc)}</span><span class="csec-name">${U.cname(cc)}</span><span class="csec-cnt">${items.length}</span></div>${items.map(b=>this.row(b)).join('')}</div>`).join('');
+    el.innerHTML=archiveToggle+Object.entries(byCC).map(([cc,items])=>`<div><div class="csec-h"><span class="csec-name">${U.cname(cc)}</span><span class="csec-cnt">${items.length}</span></div>${items.map(b=>this.row(b)).join('')}</div>`).join('');
     if (typeof LogoEngine !== 'undefined') LogoEngine.hydrate(el);
     initSwipeDelete(el);
     initLongPress(el, id => {
@@ -88,31 +84,19 @@ const Banks={
   },
   row(b){
     const logoHtml=getBankLogo(b.bankName,36);
-    const _sharedBadge=(b.owners||[]).filter(o=>o!=='self').length>0?' <span style="font-size:0.6875rem;background:rgba(0,213,255,.2);color:var(--accent);padding:2px 6px;border-radius:6px;font-weight:700">Shared</span>':'';
+    const _sharedBadge=(b.owners||[]).filter(o=>o!=='self').length>0?' <span class="badge b-muted">Shared</span>':'';
     const _bt=(b.bankType||'bank').toLowerCase();
     const _tagHtml=(b.tags||[]).filter(t=>t&&String(t).toLowerCase()!==_bt).slice(0,2).map(t=>`<span class="badge b-muted">${escHtml(t)}</span>`).join('');
     const name = escHtml(b.bankName||'Bank');
-    const acts =
-      U.icb('star',{onclick:`Banks.fav('${U.actId(b.id)}')`,class:'fav'+(b.favorite?' on':''),ariaLabel:b.favorite?'Remove from favourites':'Add to favourites'}) +
-      U.icb('more',{onclick:`Banks.rowMenu('${U.actId(b.id)}',event)`,ariaLabel:'More actions',title:'More'});
+    const q = `'${U.actId(b.id)}'`;
+    const acts = Ledger.more() + U.icb('eye',{onclick:`Banks.detail(${q})`,ariaLabel:'View details'}) + U.icb('pencil',{onclick:`Banks.edit(${q})`,ariaLabel:'Edit'}) +
+      U.icb('star',{onclick:`Banks.fav(${q})`,class:'fav',ariaLabel:b.favorite?'Remove from favourites':'Add to favourites'}) +
+      U.icb('archive',{onclick:`Banks.archive(${q})`,ariaLabel:b.archived?'Unarchive':'Archive'}) + U.icb('trash',{onclick:`Banks.del(${q})`,ariaLabel:'Delete',class:'del'});
     const bid = U.actId(b.id);
-    return `<div class="entry" data-id="${escAttr(bid)}"><div class="entry-main"><div class="entry-ic vc-ix-238">${logoHtml}</div><div class="entry-body" data-act="Banks.detail('${bid}')"><div class="entry-name">${name}${b.ownership==='business'?' <span class="badge b-warn">Business</span>':''}${b.jointAccount&&b.jointWith?' <span class="badge b-muted">Joint: '+escHtml(b.jointWith.split(':')[1]||b.jointWith)+'</span>':''}${_sharedBadge}</div><div class="entry-sub">${escHtml(b.accountType||'')} · ${escHtml(b.currency||'')} ${b.last4?'· ****'+escHtml(b.last4):''}</div><div class="entry-meta"><span class="badge b-muted">${escHtml(b.bankType||'bank')}</span>${b.twoFA?'<span class="badge b-ok">2FA</span>':''} ${_tagHtml}</div></div><div class="entry-acts">${acts}</div></div></div>`;
-  },
-  rowMenu(id, ev){
-    const b = (S.banks||[]).find(x => x.id === id);
-    if (!b || typeof showContextMenu !== 'function') return;
-    if (ev && ev.stopPropagation) ev.stopPropagation();
-    const x = (ev && ev.clientX != null) ? ev.clientX : Math.max(8, window.innerWidth - 80);
-    const y = (ev && ev.clientY != null) ? ev.clientY : 120;
-    showContextMenu(x, y, [
-      { label: 'View details', ic: 'eye', action: () => Banks.detail(id) },
-      { label: 'Edit', ic: 'pencil', action: () => Banks.edit(id) },
-      { label: b.archived ? 'Unarchive' : 'Archive', ic: 'archive', action: () => Banks.archive(id) },
-      { label: 'Delete', ic: 'trash', destructive: true, action: () => Banks.del(id) },
-    ]);
+    return `<div class="entry" data-id="${escAttr(bid)}"><div class="entry-main"><div class="entry-ic vc-ix-238">${logoHtml}</div><div class="entry-body" data-act="Banks.detail('${bid}')"><div class="entry-name">${name}${Ledger.star(b.favorite)}${b.ownership==='business'?' <span class="badge b-warn">Business</span>':''}${b.jointAccount&&b.jointWith?' <span class="badge b-muted">Joint: '+escHtml(b.jointWith.split(':')[1]||b.jointWith)+'</span>':''}${_sharedBadge}</div><div class="entry-sub">${[escHtml(b.accountType||''),b.last4?'<span class="sens">••••&nbsp;'+escHtml(b.last4)+'</span>':'',b.balance?'':escHtml(b.currency||'')].filter(Boolean).join(' · ')}</div><div class="entry-meta">${b.twoFA?'<span class="badge b-ok">2FA</span>':''} ${_tagHtml}</div></div>${b.balance?Ledger.amt(b.balance,b.currency):''}<div class="entry-acts">${acts}</div></div></div>`;
   },
   emptyState(){return `<div class="empty-ios"><div class="ei-ic">${VC.icon('bank',32)}</div><div class="ei-title">No banks yet</div><div class="ei-sub">Add your first bank account — track balances, IBANs and card links in any country</div><div class="vc-ix-33"><button type="button" class="btn btn-p" data-act="Banks.openAdd()">+ Add Bank</button><button type="button" class="btn btn-g" data-act="Settings.loadDemo()">Try Demo</button></div></div>`;},
-  _showExample(){Modal.open('Example Bank Entry',`<div class="entry-main vc-ix-239"><div class="entry-ic" style="background:var(--glass2,rgba(26,58,107,.9));width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${VC.icon('bank',18)}</div><div class="entry-body"><div class="entry-name">HBL — Main Current</div><div class="entry-sub">PKR · IBAN: PK36HABB…0000</div><div class="entry-meta"><span class="badge b-muted">commercial</span><span class="badge b-ok">Primary</span></div></div></div><div class="vc-ix-192">Bank name: HBL<br>Country: 🇵🇰 Pakistan<br>Type: Commercial<br>Currency: PKR<br>IBAN: PK36HABB0000000000000000<br>Balance: PKR 125,000</div><p class="vc-ix-92">This is a preview — nothing is saved.</p>`,`<button type="button" class="btn btn-g" data-act="Modal.close()">Close</button><button type="button" class="btn btn-p" data-act="Modal.close();Banks.openAdd()">+ Add My Bank</button>`);},
+  _showExample(){Modal.open('Example Bank Entry',`<div class="entry-main vc-ix-239"><div class="entry-ic" style="background:var(--glass2,rgba(26,58,107,.9));width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${VC.icon('bank',18)}</div><div class="entry-body"><div class="entry-name">HBL — Main Current</div><div class="entry-sub">PKR · IBAN: PK36HABB…0000</div><div class="entry-meta"><span class="badge b-muted">commercial</span><span class="badge b-ok">Primary</span></div></div></div><div class="vc-ix-192">Bank name: HBL<br>Country: Pakistan<br>Type: Commercial<br>Currency: PKR<br>IBAN: PK36HABB0000000000000000<br>Balance: PKR 125,000</div><p class="vc-ix-92">This is a preview — nothing is saved.</p>`,`<button type="button" class="btn btn-g" data-act="Modal.close()">Close</button><button type="button" class="btn btn-p" data-act="Modal.close();Banks.openAdd()">+ Add My Bank</button>`);},
   _pendingOwnerId: null,
   openAdd(prefill={}){
     if (typeof SMART_DB === 'undefined' && typeof VaultLazy !== 'undefined') {
@@ -126,91 +110,30 @@ const Banks={
     const title = ownerName ? `Add Bank — ${escHtml(ownerName)}` : 'Add Bank';
     Modal.open(title,this.form(),`<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" data-act="Banks.save()">Save</button>`);
     this.bindCC();
-    if(cc){setTimeout(()=>{const el=document.getElementById('bf-cc');if(el){el.value=cc;Banks._onCountryChange(cc);}},80);}
-  },
-  _popularOrder:{
-    PK:['HBL','Meezan Bank','UBL','MCB Bank','Bank Alfalah','Allied Bank','Faysal Bank','Bank Al Habib','Askari Bank','Sadapay','NayaPay','Zindigi','JazzCash','EasyPaisa','NBP','Bank of Punjab'],
-    GB:['Monzo','Starling Bank','Barclays','HSBC UK','Lloyds Bank','NatWest','Revolut','Wise','Chase UK','Nationwide'],
-    AE:['Emirates NBD','FAB','ADCB','Dubai Islamic Bank','Mashreq Bank','ADIB','RAKBank','Wio Bank','Liv.'],
-    US:['Chase','Bank of America','Wells Fargo','Citibank']
-  },
-  _showBankChips(cc){
-    const wrap=document.getElementById('bf-bank-picker-wrap');
-    if(!wrap)return;
-    const allBanks=SMART_DB.banks.filter(b=>b.country===cc);
-    if(!allBanks.length){wrap.innerHTML='';return;}
-    const popularNames=this._popularOrder[cc]||[];
-    const popular=popularNames.map(n=>allBanks.find(b=>b.name===n)).filter(Boolean).slice(0,8);
-    const popularSet=new Set(popular.map(b=>b.name));
-    const grouped={commercial:[],islamic:[],digital:[],microfinance:[],government:[],international:[]};
-    allBanks.filter(b=>!popularSet.has(b.name)).forEach(b=>{
-      const g=grouped[b.type];
-      if(g)g.push(b);else grouped.commercial.push(b);
-    });
-    const typeLabels={commercial:'Commercial',islamic:'Islamic',digital:'Digital',microfinance:'Microfinance',government:'Government',international:'International'};
-    let optgroups='';
-    if(popular.length)optgroups+=`<optgroup label="Popular">${popular.map(b=>`<option value="${escAttr(b.name)}">${b.name}</option>`).join('')}</optgroup>`;
-    Object.entries(grouped).forEach(([type,banks])=>{
-      if(!banks.length)return;
-      banks.sort((a,b)=>a.name.localeCompare(b.name));
-      optgroups+=`<optgroup label="${typeLabels[type]||type}">${banks.map(b=>`<option value="${escAttr(b.name)}">${b.name}</option>`).join('')}</optgroup>`;
-    });
-    const tiles=popularNames.slice(0,16).map(n=>allBanks.find(b=>b.name===n)).filter(Boolean);
-    const safeCC=cc.replace(/'/g,"\\'");
-    wrap.innerHTML=`
-      <div class="fg vc-ix-26">
-        <label class="fl">Select Bank</label>
-        <div style="position:relative">
-          <select class="inp" id="bf-bank-sel" data-act-change="Banks._onBankSelect(this.value)" style="padding-right:32px">
-            <option value="">— Choose a bank —</option>
-            ${optgroups}
-          </select>
-          <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--text3);font-size:0.6875rem">▾</span>
-        </div>
-      </div>
-      <details class="vc-ix-26">
-        <summary style="cursor:pointer;font-size:0.6875rem;font-weight:700;color:var(--text3);padding:4px 0;list-style:none;display:flex;align-items:center;gap:5px"><span class="vc-ix-5">▸ Show all banks as tiles</span></summary>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:7px;margin-top:8px" id="bf-tiles-grid">
-          ${tiles.map(b=>{
-            const safeName=b.name.replace(/'/g,"\\'");
-            const logoEl=getBankLogo(b.name,32);
-            return `<div data-act="ActHelpers.pickBankTile('${safeName}','${safeCC}',this)" style="cursor:pointer;background:var(--glass2);border:1.5px solid var(--border);border-radius:var(--r);padding:10px 8px;text-align:center;transition:border-color .15s;display:flex;flex-direction:column;align-items:center;gap:4px">${logoEl}<div style="font-size:0.6875rem;font-weight:600;line-height:1.3;color:var(--text)">${b.name}</div></div>`;
-          }).join('')}
-        </div>
-      </details>`;
-  },
-  _onBankSelect(name){
-    if(!name)return;
-    const nameEl=document.getElementById('bf-name');
-    if(nameEl)nameEl.value=name;
-    const cc=document.getElementById('bf-cc')?.value||'';
-    SMART_DB.fillBank(name,cc);
+    if(cc){U.setCC('bf-cc',cc);Banks._onCountryChange(cc);} // at once: a late default would undo a quick choice
   },
   _onCountryChange(cc){
     const pfxMap={PK:'PKR',GB:'GBP',AE:'AED',US:'USD'};
     const curEl=document.getElementById('bf-cur');
     if(curEl&&pfxMap[cc])curEl.value=pfxMap[cc];
     const dl=document.getElementById('bankDL');
-    if(dl)dl.innerHTML=SMART_DB.banks.filter(b=>b.country===cc).map(b=>`<option value="${escAttr(b.name)}">`).join('');
-    this._showBankChips(cc);
+    if(dl)dl.dataset.cc=cc;
   },
+  _countryPicked(el){const cc=U.ccPicked(el);if(cc)this._onCountryChange(cc);},
   form(b={}){
     const isEdit=!!b.id;
-    const bankNames=SMART_DB.banks.map(x=>`<option value="${escAttr(x.name)}">`).join('');
     return `
-    <datalist id="bankDL">${bankNames}</datalist>
+    ${U.pickList('bankDL','bank',b.country)}
     <datalist id="bfTypeDL"><option>Commercial</option><option>Islamic</option><option>Digital</option><option>Microfinance</option><option>Government</option><option>International</option><option>Investment</option></datalist>
     <!-- COUNTRY FIRST -->
-    <div class="fr"><div class="fg"><label class="fl">Country *</label><select class="inp" id="bf-cc" data-act-change="Banks._onCountryChange(this.value)">${U.countries()}</select></div><div class="fg"><label class="fl">Currency *</label><select class="inp" id="bf-cur">${U.currencies()}</select></div></div>
-    <!-- Bank picker injected here by _showBankChips() -->
-    <div id="bf-bank-picker-wrap"></div>
+    <div class="fr"><div class="fg"><label class="fl">Country *</label><select class="inp" id="bf-cc" data-act-change="Banks._countryPicked(this)">${U.countriesScoped(b.country)}</select></div><div class="fg"><label class="fl">Currency *</label><select class="inp" id="bf-cur">${U.currencies()}</select></div></div>
     <!-- REQUIRED -->
     <div class="fg"><label class="fl">Bank Name *</label><input class="inp" id="bf-name" list="bankDL" placeholder="Your bank's name…" autocomplete="off" data-act-input="SMART_DB.fillBank(this.value,document.getElementById('bf-cc')?.value)" value="${escAttr(b.bankName||'')}"></div>
     <!-- BASIC: Account Type + Balance (always visible) -->
     <datalist id="bfAtypeDL"><option>Current</option><option>Savings</option><option>Business</option><option>Joint</option><option>Islamic</option><option>Fixed Deposit</option></datalist>
     <div class="fr"><div class="fg"><label class="fl">Account Type</label><input class="inp" id="bf-atype" value="${escAttr(b.accountType||'')}" list="bfAtypeDL" placeholder="Current, Savings…"></div><div class="fg"><label class="fl">Balance</label><input class="inp num-inp" id="bf-bal" type="text" inputmode="decimal" pattern="[0-9,\\.]*" value="${escAttr(b.balance||'')}" placeholder="0"></div></div>
     <!-- MORE DETAILS TOGGLE -->
-    <div data-act="ActHelpers.toggleAdv('bf-adv','bf-adv-btn','flex','More Details ▾','Less Details ▲')" id="bf-adv-btn" style="width:100%;padding:10px;background:var(--glass);border:1px solid var(--border);border-radius:10px;color:var(--text3);font-size:0.8125rem;font-weight:600;cursor:pointer;touch-action:manipulation;text-align:center;margin:4px 0">${isEdit?'Less Details ▲':'More Details ▾'}</div>
+    <div data-act="ActHelpers.toggleAdv('bf-adv','bf-adv-btn','flex','More details','Less details')" id="bf-adv-btn" style="width:100%;padding:10px;background:var(--glass);border:1px solid var(--border);border-radius:10px;color:var(--text3);font-size:0.8125rem;font-weight:600;cursor:pointer;touch-action:manipulation;text-align:center;margin:4px 0">${isEdit?'Less details':'More details'}</div>
     <!-- ADVANCED SECTION -->
     <div id="bf-adv" style="display:${isEdit?'flex':'none'};flex-direction:column;gap:10px">
       <div class="fr"><div class="fg"><label class="fl">Last 4 Digits</label><input class="inp" id="bf-l4" value="${escAttr(b.last4||'')}" maxlength="4" inputmode="numeric" placeholder="1234"></div><div class="fg"><label class="fl">Bank Type</label><input class="inp" id="bf-type" value="${escAttr(b.bankType||'')}" list="bfTypeDL" placeholder="commercial, digital…"></div></div>
@@ -225,7 +148,7 @@ const Banks={
     </div>`;
   },
   _toggleJoint(checked){const s=document.getElementById('b-joint-section');if(s)s.style.display=checked?'block':'none';},
-  bindCC(){setTimeout(()=>{const cur=document.getElementById('bf-cur');if(cur)cur.value=S.user.currency||'GBP';const balEl=document.getElementById('bf-bal');if(balEl)U.numInput(balEl,S.user.currency||'GBP');},60);},
+  bindCC(own){setTimeout(()=>{const c=own||S.user.currency||'GBP';const cur=document.getElementById('bf-cur');if(cur)cur.value=c;const balEl=document.getElementById('bf-bal');if(balEl)U.numInput(balEl,c);},60);},
   async save(editId=null){
     const name=document.getElementById('bf-name').value.trim();if(!name){Toast.show('Bank name required','warning');return;}
     if(!editId){const dup=checkDuplicate('bank',{bankName:name});if(dup.isDuplicate&&!await window.__vos_confirm(dup.message))return;}
@@ -244,7 +167,7 @@ const Banks={
     if(typeof Haptic!=='undefined')Haptic.save();
     if(!editId){promptAddAnother('Bank','Banks.openAdd');setTimeout(()=>Toast.show(`Added ${typeof escHtml==='function'?escHtml(name):name} — <button type="button" class="cpbtn" data-act="Cards.openAdd()">Add a card for this bank?</button>`,'info',6000, true),800);}
   },
-  edit(id){const b=S.banks.find(x=>x.id===id);if(!b)return;const sid=U.actId(id);Modal.open('Edit Bank',this.form(b),`<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-d btn-sm" data-act="Banks.del('${sid}',true)">Delete</button><button type="button" class="btn btn-p" data-act="Banks.save('${sid}')">Update</button>`);setTimeout(()=>{[['bf-cc',b.country||'GB'],['bf-type',b.bankType||'commercial'],['bf-atype',b.accountType||'Current'],['bf-cur',b.currency||'GBP'],['bf-own',b.ownership||'personal']].forEach(([i,v])=>{const el=document.getElementById(i);if(el)el.value=v;});U.setLF(b);this.bindCC();if(b.country)this._showBankChips(b.country);},80);},
+  edit(id){const b=S.banks.find(x=>x.id===id);if(!b)return;const sid=U.actId(id);Modal.open('Edit Bank',this.form(b),`<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-d btn-sm" data-act="Banks.del('${sid}',true)">Delete</button><button type="button" class="btn btn-p" data-act="Banks.save('${sid}')">Update</button>`);setTimeout(()=>{[['bf-type',b.bankType||'commercial'],['bf-atype',b.accountType||'Current'],['bf-cur',b.currency||'GBP'],['bf-own',b.ownership||'personal']].forEach(([i,v])=>{const el=document.getElementById(i);if(el)el.value=v;});U.setCC('bf-cc',b.country||U.homeCC());U.setLF(b);this.bindCC(b.currency||'GBP');},80);},
   detail(id){
     const b=S.banks.find(x=>x.id===id);if(!b)return;
     const linkedCards=(typeof VaultRelations!=='undefined')?VaultRelations.cardsForBank(b.id):[];
@@ -254,7 +177,7 @@ const Banks={
     const relatedDocsHtml=relatedDocs.length?`<div class="vc-ix-240"><div class="vc-ix-37">Related Documents (${relatedDocs.length})</div>${relatedDocs.map(d=>`<div class="vc-ix-85"><span class="chip-ic">${VC.icon('file',16)}</span><div><div class="vc-ix-12">${d.name||d.docName||'Document'}</div><div class="vc-ix-3">${d.docType||''} ${d.expiryDate?'· Exp '+d.expiryDate:''}</div></div></div>`).join('')}</div>`:'';
     const auditHtml=typeof Audit!=='undefined'?Audit.render(b):'';
     const sid=U.actId(id);
-    Modal.open(b.bankName,`<div>${[['Bank',b.bankName],['Country',U.flag(b.country)+' '+U.cname(b.country)],['Type',b.bankType],['Account Type',b.accountType],['Currency',b.currency],['Last 4','****'+(b.last4||'—')],['IBAN',b.iban?'••••':'-',b.iban],['Sort/SWIFT',b.sortCode||'—'],['Holder',b.holderName||'—'],['Email',b.email?'••••':'-',b.email],['Phone',b.phone?'••••':'-',b.phone],['Username',b.username?'••••':'-',b.username],['App PIN',b.appPin?'••••':'-',b.appPin],['2FA',b.twoFA||'None'],['Pwd Hint',b.pwdHint||'—'],['Ownership',b.ownership||'Personal'],['Balance',b.balance?U.fmt(b.balance)+' '+b.currency:'—'],['Notes',b.notes||'—']].map(([k,v,s])=>U.drRow(k,v,s)).join('')}${linkedCardsHtml}${relatedDocsHtml}${auditHtml}</div>`,`<button type="button" class="btn btn-g" data-act="Modal.close()">Close</button><button type="button" class="btn btn-p" data-act="Banks.edit('${sid}');Modal.close()">Edit</button>`);
+    Modal.open(b.bankName,`<div>${[['Balance',b.balance?U.money(+b.balance,b.currency):''],['Bank',b.bankName],['Country',U.cname(b.country)],['Type',b.bankType?b.bankType[0].toUpperCase()+b.bankType.slice(1):''],['Account Type',b.accountType],['Currency',b.currency],['Last 4',b.last4?'•••• '+b.last4:''],['IBAN',b.iban?'••••':'-',b.iban],['Sort/SWIFT',b.sortCode||'—'],['Holder',b.holderName||'—'],['Email',b.email?'••••':'-',b.email],['Phone',b.phone?'••••':'-',b.phone],['Username',b.username?'••••':'-',b.username],['App PIN',b.appPin?'••••':'-',b.appPin],['2FA',b.twoFA||'None'],['Pwd Hint',b.pwdHint||'—'],['Ownership',b.ownership||'Personal'],['Notes',b.notes||'—']].map(([k,v,s])=>U.drRow(k,v,s)).join('')}${linkedCardsHtml}${relatedDocsHtml}${auditHtml}</div>`,`<button type="button" class="btn btn-g" data-act="Modal.close()">Close</button><button type="button" class="btn btn-p" data-act="Banks.edit('${sid}');Modal.close()">Edit</button>`);
   },
   fav(id){const b=S.banks.find(x=>x.id===id);if(!b)return;b.favorite=!b.favorite;Store.save();this.render();},
   archive(id){const b=S.banks.find(x=>x.id===id);if(!b)return;b.archived=!b.archived;b.updatedAt=new Date().toISOString();Store.save();this.render();Toast.show(b.archived?'Archived':'Unarchived','info');},

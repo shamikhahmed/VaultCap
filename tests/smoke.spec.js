@@ -70,6 +70,7 @@ test.describe('VaultCap smoke', () => {
 
   test('navigates to family module when enabled', async ({ page }) => {
     await unlockDemoVault(page);
+    await page.locator('[data-pg="people-home"]').click(); // Family now sits under People
     await page.locator('[data-pg="family"]').click();
     await expect(page.locator('#pg-family.on')).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole('heading', { name: /Family/i })).toBeVisible();

@@ -7,10 +7,10 @@ const SmartAdd = {
       <p class="vc-ix-68">Describe what to add in plain English. VaultCap detects the type and pre-fills the form — works offline, no AI needed.</p>
       <div class="fg">
         <label class="fl">What do you want to add?</label>
-        <textarea class="inp" id="sa-text" rows="4" placeholder="Chase account USD 12,500 balance&#10;Lent $500 to Ahmed, due June 2026&#10;Netflix $17.99 monthly&#10;Vodafone SIM +44 7700 900123" style="font-size:0.8125rem;line-height:1.6"></textarea>
+        <textarea class="inp" id="sa-text" rows="4" placeholder="Savings account, balance 12,500&#10;Lent 500 to Sam, due June 2027&#10;Gym 29.99 monthly&#10;Work SIM and its number" style="font-size:0.8125rem;line-height:1.6"></textarea>
       </div>
       <div style="font-size:0.6875rem;color:var(--text3);margin-top:8px;line-height:1.5">Examples: bank + balance · card + last 4 · loan to someone · subscription · SIM number</div>
-    `, `<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" id="sa-run-btn" data-act="SmartAdd.run()">Detect &amp; Pre-fill</button>`);
+    `, `<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" id="sa-run-btn" data-act="SmartAdd.run()">Fill form</button>`);
     setTimeout(() => document.getElementById('sa-text')?.focus(), 120);
   },
 
@@ -29,7 +29,7 @@ const SmartAdd = {
         || (typeof AIImport !== 'undefined' && AIImport.parse ? (() => { const items = AIImport.parse(text); return items.length ? { module: items[0].type === 'expense' ? 'expense' : items[0].type, fields: items[0].data } : null; })() : null);
     }
 
-    if (btn) { btn.disabled = false; btn.textContent = 'Detect & Pre-fill'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Fill form'; }
 
     if (parsed && parsed.module) {
       Modal.close();
@@ -144,7 +144,7 @@ const CMD = {
     {ic:'laptop',label:'Add Device',action:()=>Assets.openAdd('electronics')},
     {ic:'briefcase',label:'Add Login',action:()=>Digital.openAdd()},
     {ic:'id-card',label:'Add Document',action:()=>DocsModule.openAdd()},
-    {ic:'chart',label:'Dashboard',action:()=>R.goto('dashboard')},
+    {ic:'chart',label:'Wallet',action:()=>R.goto('dashboard')},
     {ic:'settings',label:'Settings',action:()=>R.goto('settings')},
     {ic:'lock',label:'Lock Vault',action:()=>R.lock()},
     {ic:'cross',label:'Panic Lock',action:()=>PanicLock.trigger()},
@@ -177,7 +177,7 @@ const CMD = {
         ].forEach(a => cmdRes.push(a));
       }
       [
-        { cat:'Navigate', items:[['chart','Dashboard',()=>R.goto('dashboard')],['bell','Reminders',()=>R.goto('reminders')],['calendar','Timeline',()=>R.goto('timeline')],['shield','Security',()=>R.goto('security')],['share','Backup',()=>R.goto('backup')],['settings','Settings',()=>R.goto('settings')],['download','Import',()=>R.goto('import')]] },
+        { cat:'Navigate', items:[['chart','Wallet',()=>R.goto('dashboard')],['bell','Reminders',()=>R.goto('reminders')],['calendar','Timeline',()=>R.goto('timeline')],['shield','Security',()=>R.goto('security')],['share','Backup',()=>R.goto('backup')],['settings','Settings',()=>R.goto('settings')],['download','Import',()=>R.goto('import')]] },
         { cat:'Add Entry', items:[['bank','Add Bank',()=>Banks.openAdd()],['card','Add Card',()=>Cards.openAdd()],['trending-up','Add Investment',()=>Inv.openAdd()],['smartphone','Add SIM',()=>Sims.openAdd()],['building','Add Asset',()=>Assets.openAdd()],['repeat','Add Expense',()=>Exp.openAdd()],['mail','Add Email',()=>Emails.openAdd()],['laptop','Add Device',()=>Assets.openAdd('electronics')],['briefcase','Add Login',()=>Digital.openAdd()]] },
         { cat:'Vault Actions', items:[['sun','Appearance',()=>ThemeEngine.openPicker()],['share','Export Encrypted Vault',()=>ExIm.export('vault')],['chart','Net Worth Snapshot',()=>Dash.snap()],['wallet','Edit Wallet',()=>Dash.editWallet()],['eye-off','Toggle Privacy Mode',()=>togglePrivacy()],['lock','Lock Vault',()=>R.lock()],['cross','Panic Lock',()=>PanicLock.trigger()]] },
       ].forEach(({ cat, items }) => items.forEach(([i, l, a]) => cmdRes.push({ ic:i, label:l, action:a, cat })));
@@ -207,7 +207,7 @@ const CMD = {
       (S.digital||[]).filter(d => fm(d.serviceName, ql) || fm(d.username || '', ql)).slice(0, 3).forEach(d => weighted.push({ ic:'briefcase', label:d.serviceName+(d.username?' · @'+d.username:''), subtitle:'', badge:'Login', cat:'Logins', action:()=>Digital.detail(d.id), _score:score(d.serviceName,ql) }));
       (S.expenses||[]).filter(e => fm(e.name, ql)).slice(0, 3).forEach(e => weighted.push({ ic:e.icon || 'repeat', label:e.name, subtitle:e.currency+' '+e.amount+'/mo', badge:'Expense', cat:'Expenses', action:()=>Exp.edit(e.id), _score:score(e.name,ql) }));
       (S.assets||[]).filter(a => fm(a.name, ql) || fm(a.assetType || '', ql)).slice(0, 3).forEach(a => weighted.push({ ic:'building', label:a.name, subtitle:a.assetType||'', badge:'Asset', cat:'Assets', action:()=>Assets.edit(a.id), _score:score(a.name,ql) }));
-      (S.sims||[]).filter(s => fm(s.network, ql) || fm(s.phone || '', ql)).slice(0, 3).forEach(s => weighted.push({ ic:'smartphone', label:s.network+' '+U.flag(s.country), subtitle:s.phone||'', badge:'SIM', cat:'SIMs', action:()=>Sims.detail(s.id), _score:score(s.network,ql) }));
+      (S.sims||[]).filter(s => fm(s.network, ql) || fm(s.phone || '', ql)).slice(0, 3).forEach(s => weighted.push({ ic:'smartphone', label:s.network+(s.country?', '+U.cname(s.country):''), subtitle:s.phone||'', badge:'SIM', cat:'SIMs', action:()=>Sims.detail(s.id), _score:score(s.network,ql) }));
       (S.cash||[]).filter(c => fm(c.currency||'',ql) || fm(c.note||'',ql)).slice(0,3).forEach(c => weighted.push({ ic:'banknote', label:c.currency+(c.amount?' · '+c.amount:''), subtitle:c.note||'', badge:'Cash', cat:'Cash', action:()=>Cash.openAdd(), _score:score(c.currency||'',ql) }));
       (S.friends||[]).filter(f => fm(f.name||'',ql) || fm(f.phone||'',ql)).slice(0,3).forEach(f => weighted.push({ ic:'user', label:f.name, subtitle:f.phone||'', badge:'Contact', cat:'Contacts', action:()=>Friends.render(), _score:score(f.name||'',ql) }));
       weighted.sort((a,b) => (b._score||0)-(a._score||0));

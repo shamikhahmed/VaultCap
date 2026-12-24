@@ -67,9 +67,10 @@ const PIN = {
         try { LockoutStore.clear(); localStorage.removeItem('vo_pin'); } catch(e) {}
         Store.save();
         if (typeof Haptic !== 'undefined') Haptic.save();
-        setTimeout(() => R.unlock(), 180);
+        setTimeout(() => R.unlock(), WalletLock.turn('unlock'));
       } else if (kind === 'decoy') {
-        applyDecoyUnlock(result && result.data);
+        const decoy = result && result.data;
+        setTimeout(() => applyDecoyUnlock(decoy), WalletLock.turn('unlock'));
       } else {
         // Wrong PIN — brute force protection
         S.fails++;
@@ -94,9 +95,9 @@ const PIN = {
           this.countdown(w);
         } else {
           if (VaultProfiles.isDemo()) {
-            if (msg) msg.textContent = 'Wrong PIN — demo uses 123456 (6 digits)';
+            if (msg) msg.textContent = 'Wrong PIN. The sample PIN is 123456';
           } else {
-            if (msg) msg.textContent = `Wrong PIN — ${3 - Math.min(S.fails, 2)} attempts left`;
+            if (msg) msg.textContent = `Wrong PIN. ${S.fails >= 2 ? '1 attempt' : 3 - S.fails + ' attempts'} left`;
           }
         }
         // Persist AFTER lockedUntil is set so reload restores the full lockout state
@@ -220,7 +221,7 @@ const PIN = {
       Store.save();
       if (err) err.textContent = '';
       Toast.show('Switched to PIN unlock', 'success');
-      setTimeout(() => R.unlock(), 180);
+      setTimeout(() => R.unlock(), WalletLock.turn('unlock'));
     }).catch(e => {
       if (err) err.textContent = e.message || 'Migration failed';
     });

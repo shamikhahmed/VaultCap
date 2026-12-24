@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Generate iOS AppIcon.appiconset from family icon.svg for Capacitor */
+/** Generate iOS AppIcon.appiconset from design/icon/app-icon-square.svg for Capacitor */
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 const outDir = path.join(root, 'resources', 'ios', 'AppIcon.appiconset');
 const iosAssetDir = path.join(root, 'ios', 'App', 'App', 'Assets.xcassets', 'AppIcon.appiconset');
-const svgRaw = fs.readFileSync(path.join(root, 'icon.svg'), 'utf8');
+const svgRaw = fs.readFileSync(path.join(root, 'design', 'icon', 'app-icon-square.svg'), 'utf8');
 
 const specs = [
   { file: 'icon-20@2x.png', size: 40 },
@@ -52,11 +52,23 @@ for (const { file, size } of specs) {
   });
   await page.setViewportSize({ width: size, height: size });
   await page.setContent(
-    `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;width:${size}px;height:${size}px;overflow:hidden;background:#04070d}</style></head><body>${svg}</body></html>`,
+    `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;width:${size}px;height:${size}px;overflow:hidden;background:#f6f5f1}</style></head><body>${svg}</body></html>`,
   );
   await page.screenshot({ path: path.join(outDir, file), type: 'png' });
   await page.close();
   console.log('wrote', file, size);
+}
+// The mark on the native launch screen
+const mark = fs.readFileSync(path.join(root, 'icons', 'mark.svg'), 'utf8');
+const markDir = path.join(root, 'ios', 'App', 'App', 'Assets.xcassets', 'LaunchMark.imageset');
+if (fs.existsSync(markDir)) {
+  for (const [file, size] of [['launch-mark.png', 88], ['launch-mark@2x.png', 176], ['launch-mark@3x.png', 264]]) {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: size, height: size });
+    await page.setContent(`<style>html,body{margin:0;background:transparent}svg{display:block;width:${size}px;height:${size}px}</style>${mark}`);
+    await page.screenshot({ path: path.join(markDir, file), type: 'png', omitBackground: true });
+    await page.close();
+  }
 }
 await browser.close();
 

@@ -32,9 +32,6 @@ const Cards={
       const chipRows = _chips.map(([v, l]) => [v, l, '']);
       FilterChips.render(ci, chipRows, f, 'cards', "S.cF='__V__';Cards.render()", 'Cards.render()');
     } else if (ci) ci.innerHTML = _chips.map(([v,l])=>`<button type="button" class="chip${v===f?' on':''}" aria-pressed="${v===f}" data-act="S.cF='${v}';Cards.render()">${l}</button>`).join('');
-    const we=document.getElementById('cWallet');
-    const wc=S.cards.filter(c=>S.wallet.includes(c.id));
-    if(we)we.innerHTML=wc.length>0?`<div class="widget"><div class="wh"><span class="chip-ic">${VC.icon('wallet',14)}</span>Carrying Today<button type="button" class="btn btn-g btn-sm wh-act" data-act="Dash.editWallet()">Edit</button></div><div class="wallet-row" tabindex="0" aria-label="Cards carrying today">${wc.map(c=>Dash.miniCard(c,114)).join('')}</div></div>`:'';
     const archivedCount=(S.cards||[]).filter(c=>c.archived).length;
     let data=S.cards.filter(c=>{
       if(c.archived&&!Cards._showArchived)return false;
@@ -56,25 +53,7 @@ const Cards={
     else if(sort==='network')data.sort((a,b)=>(a.network||'').localeCompare(b.network||''));
     else if(sort==='recent')data.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
     const el=document.getElementById('cItems');if(!el)return;
-    // Wallet strip — horizontal scroll of all cards (shown even when list is filtered)
-    const walletHtml=S.cards.length>0
-      ?'<div style="overflow-x:auto;display:flex;gap:12px;padding:4px 4px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-bottom:4px">'+
-        S.cards.filter(c=>!c.archived).map(c=>{
-          const GRADS={Visa:'linear-gradient(135deg,'+VCBrand.h_1a1f71+','+VCBrand.h_2575fc+')',Mastercard:'linear-gradient(135deg,'+VCBrand.h_eb001b+','+VCBrand.h_f79e1b+')','American Express':'linear-gradient(135deg,'+VCBrand.h_007b5e+','+VCBrand.h_00b894+')',UnionPay:'linear-gradient(135deg,'+VCBrand.h_c0392b+','+VCBrand.h_e74c3c+')',PayPak:'linear-gradient(135deg,'+VCBrand.h_007a3d+','+VCBrand.h_00b463+')'};
-          const bg=GRADS[c.network]||cardGradient(c)||'linear-gradient(135deg,rgba(0,213,255,.8),rgba(0,213,255,.6))';
-          const last4=c.last4||'····';
-          return '<div data-act="Cards.openDetail(\''+U.actId(c.id)+'\')" style="flex-shrink:0;width:240px;height:148px;border-radius:16px;background:'+bg+';position:relative;overflow:hidden;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 24px rgba(0,0,0,.4)">'+
-            '<div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.12) 0%,transparent 55%);pointer-events:none"></div>'+
-            '<div style="position:absolute;top:14px;left:14px;font-size:0.75rem;font-weight:700;color:rgba(255,255,255,.92);max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escHtml(c.cardName||'Card')+'</div>'+
-            '<div style="position:absolute;top:12px;right:12px;font-size:0.6875rem;font-weight:800;color:rgba(255,255,255,.85);letter-spacing:.1em">'+escHtml((c.network||'').toUpperCase())+'</div>'+
-            '<div style="position:absolute;bottom:30px;left:14px;font-size:0.8125rem;font-weight:600;color:rgba(255,255,255,.9);letter-spacing:.18em;font-family:var(--mono,monospace)">**** **** **** '+escHtml(last4)+'</div>'+
-            '<div style="position:absolute;bottom:11px;left:14px;font-size:0.6875rem;color:rgba(255,255,255,.65)">'+escHtml(c.holderName||'')+'</div>'+
-            (c.expiry?'<div style="position:absolute;bottom:11px;right:12px;font-size:0.6875rem;color:rgba(255,255,255,.65)">Exp '+escHtml(c.expiry)+'</div>':'')+
-            '</div>';
-        }).join('')+
-        '</div>'
-      :'';
-    if(!data.length&&!archivedCount){el.innerHTML=walletHtml+(S.cards.length?'<div style="font-size:0.8125rem;color:var(--text3);text-align:center;padding:16px 0">No cards match the filter</div>':`<div class="empty-ios"><div class="ei-ic">${VC.icon('card',32)}</div><div class="ei-title">No cards yet</div><div class="ei-sub">Track debit, credit, prepaid & crypto cards — expiry alerts, network detection, photo storage</div><div class="vc-ix-33"><button type="button" class="btn btn-p" data-act="Cards.openAdd()">+ Add Card</button><button type="button" class="btn btn-g" data-act="Cards._showExample()">See example</button></div></div>`);return;}
+    if(!data.length&&!archivedCount){el.innerHTML=(S.cards.length?'<p class="lg-none">No cards match this filter.</p>':`<div class="empty-ios"><div class="ei-ic">${VC.icon('card',32)}</div><div class="ei-title">No cards yet</div><div class="ei-sub">Track debit, credit, prepaid & crypto cards — expiry alerts, network detection, photo storage</div><div class="vc-ix-33"><button type="button" class="btn btn-p" data-act="Cards.openAdd()">+ Add Card</button><button type="button" class="btn btn-g" data-act="Cards._showExample()">See example</button></div></div>`);return;}
     const archiveToggle=archivedCount?`<div class="vc-ix-190"><button type="button" class="btn btn-g btn-sm" data-act="Cards._showArchived=!Cards._showArchived;Cards.render()">${Cards._showArchived?'Hide':'Show'} ${archivedCount} archived</button></div>`:'';
     const totalLimitPKR = S.cards
       .filter(c => c.cardType === 'Credit' && _cardLimit(c))
@@ -83,20 +62,19 @@ const Cards={
         : _cardLimit(c)), 0);
     const _cur = S.user.currency || 'GBP';
     const limitBanner = totalLimitPKR > 0
-      ? `<div style="background:var(--glass);border-radius:var(--r);padding:12px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center"><span class="vc-ix-10">Total Credit Limit</span><span style="font-size:1rem;font-weight:800;color:var(--info)" class="sens">${U.fmtCur(totalLimitPKR, _cur)}</span></div>`
+      ? `<div class="lg-defs lg-defs--one"><div><span>Total Credit Limit</span><span class="sens">${U.fmtCur(totalLimitPKR, _cur)}</span></div></div>`
       : '';
     const carrying=data.filter(c=>S.wallet.includes(c.id));
     const rest=data.filter(c=>!S.wallet.includes(c.id));
     const byNet={};rest.forEach(c=>{(byNet[c.network||'Other']=byNet[c.network||'Other']||[]).push(c);});
-    const carrySection=carrying.length?`<div class="sdiv"><span class="chip-ic">${VC.icon('card',12)}</span> Carrying Today <span class="vc-ix-191">(${carrying.length})</span></div>${carrying.map(c=>this.row(c)).join('')}`:'';
-    const restSection=Object.entries(byNet).map(([net,items])=>`<div class="sdiv">${net} <span class="vc-ix-191">(${items.length})</span></div>${items.map(c=>this.row(c)).join('')}`).join('');
-    el.innerHTML=walletHtml+archiveToggle+limitBanner+carrySection+restSection;
+    const carrySection=carrying.length?`<div class="sdiv">With you today <span class="vc-ix-191">${carrying.length}</span></div>${carrying.map(c=>this.row(c)).join('')}`:'';
+    const restSection=Object.entries(byNet).map(([net,items])=>`<div class="sdiv">${net} <span class="vc-ix-191">${items.length}</span></div>${items.map(c=>this.row(c)).join('')}`).join('');
+    el.innerHTML=archiveToggle+limitBanner+carrySection+restSection;
     if (typeof LogoEngine !== 'undefined') LogoEngine.hydrate(el);
     requestAnimationFrame(() => {
       const pg = document.getElementById('pg-cards');
       const pb = pg?.querySelector('.pb');
       if (pb) pb.scrollTop = 0;
-      pg?.querySelectorAll('[style*="overflow-x"]').forEach((el) => { el.scrollLeft = 0; });
     });
     initSwipeDelete(el);
     initLongPress(el, id => {
@@ -110,74 +88,13 @@ const Cards={
     });
   },
   row(c){
-    const carrying=S.wallet.includes(c.id);
-    const gradient=cardGradient(c);
-    const last4=c.last4||'????';
-    const holderName=((c.holderName||S.user&&S.user.name||'CARDHOLDER')+'').toUpperCase().slice(0,22);
-    const bankName=c.issuer||((c.cardName||'').split(' ')[0]);
-    const typeLabel=(c.cardType||'CARD').toUpperCase();
-
-    // Bank logo — local bundle / LogoEngine (never Google)
-    const logoSrc = (typeof LogoEngine !== 'undefined')
-      ? LogoEngine.html(c.cardName || bankName, 18)
-      : '';
-    const _initials = (bankName || '?').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || '?';
-    const logoHtml = logoSrc
-      ? `<div class="wcard-logo-pill" style="padding:0;overflow:hidden;background:transparent">${logoSrc}</div>`
-      : `<div class="wcard-logo-pill" style="font-size:0.6875rem;font-weight:700;color:${VCBrand.h_fff};background:rgba(0,0,0,.3);min-width:28px;text-align:center;padding:0 6px">${_initials}</div>`;
-
-    // EMV chip SVG
-    const chip=`<svg width="38" height="30" viewBox="0 0 38 30" class="wcard-chip-svg">
-      <rect width="38" height="30" rx="4" fill=VCBrand.h_c9a227/>
-      <rect x="14" y="0" width="10" height="30" fill="rgba(0,0,0,.18)"/>
-      <rect x="0" y="10" width="38" height="10" fill="rgba(0,0,0,.18)"/>
-      <rect x="14" y="10" width="10" height="10" fill=VCBrand.h_f0c040/>
-      <rect x="5" y="0" width="2" height="30" fill="rgba(0,0,0,.09)"/>
-      <rect x="31" y="0" width="2" height="30" fill="rgba(0,0,0,.09)"/>
-    </svg>`;
-
-    // Network logos
-    const netSvg={
-      'Visa':`<svg viewBox="0 0 80 26" width="46" height="16" style="display:block"><text x="0" y="22" font-family="Arial,sans-serif" font-weight="900" font-size="26" fill="white" letter-spacing="-1" font-style="italic">VISA</text></svg>`,
-      'Mastercard':`<div style="position:relative;width:38px;height:24px;flex-shrink:0;display:flex;align-items:center"><div style="position:absolute;left:0;width:22px;height:22px;border-radius:50%;background:rgba(235,0,27,.92)"></div><div style="position:absolute;left:12px;width:22px;height:22px;border-radius:50%;background:rgba(255,95,0,.85)"></div></div>`,
-      'American Express':`<svg width="38" height="16" style="display:block"><text y="13" font-family="Arial,sans-serif" font-weight="800" font-size="11" fill="white" letter-spacing=".5">AMEX</text></svg>`,
-      'UnionPay':`<svg width="38" height="16" style="display:block"><text y="13" font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="white">UnionPay</text></svg>`,
-      'JCB':`<svg width="38" height="16" style="display:block"><text y="13" font-family="Arial,sans-serif" font-weight="800" font-size="12" fill="white">JCB</text></svg>`,
-      'PayPak':`<svg width="52" height="16" style="display:block"><rect width="52" height="16" rx="3" fill=VCBrand.h_007a3d/><text x="4" y="12" font-family="Arial,sans-serif" font-weight="800" font-size="10" fill="white" letter-spacing=".3">PayPak</text></svg>`,
-    };
-
-    const carryBorder=carrying?'animation:cardGlow 2.5s ease-in-out infinite':'box-shadow:0 8px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)';
-
-    return `<div class="wcard sens" data-id="${escAttr(U.actId(c.id))}" data-act="Cards.openDetail('${U.actId(c.id)}')" style="background:${gradient};${carryBorder}">
-  <div class="wcard-shine"></div>
-  <div class="wcard-inner">
-    <div class="wcard-top">
-      <div style="display:flex;align-items:center;gap:7px">
-        ${logoHtml}
-        <span style="font-size:0.8125rem;font-weight:700;color:rgba(255,255,255,.92);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px">${bankName}</span>
-      </div>
-      <div class="wcard-type-badge">${typeLabel}${carrying?' · Wallet':''}${(c.owners||[]).filter(o=>o!=='self').length?' · Shared':''}</div>
-    </div>
-    <div class="wcard-chip">${chip}</div>
-    <div class="wcard-number">**** **** **** ${last4}</div>
-    <div class="wcard-bottom">
-      <div>
-        <div style="font-size:0.6875rem;letter-spacing:1.2px;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:2px">Card Holder</div>
-        <div class="wcard-holder">${holderName}</div>
-      </div>
-      <div class="vc-ix-109">
-        ${c.expiry?`<div style="font-size:0.6875rem;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:2px">Valid Thru</div><div style="font-size:0.6875rem;font-weight:600;color:rgba(255,255,255,.85);font-family:monospace">${c.expiry}</div>`:''}
-      </div>
-      <div class="wcard-net">${netSvg[c.network]||`<span style="font-size:0.6875rem;font-weight:800;color:rgba(255,255,255,.6);letter-spacing:.5px">${c.network||''}</span>`}</div>
-    </div>
-  </div>
-  <div class="wcard-actions">
-    ${U.icb('wallet',{onclick:`event.stopPropagation();Cards.toggleCarry('${U.actId(c.id)}')`,title:'Toggle carry',class:'wc-act-btn'})}
-    ${U.icb('pencil',{onclick:`event.stopPropagation();Cards.edit('${U.actId(c.id)}')`,title:'Edit',class:'wc-act-btn'})}
-    ${U.icb('archive',{onclick:`event.stopPropagation();Cards.archive('${U.actId(c.id)}')`,title:c.archived?'Unarchive':'Archive',class:'wc-act-btn'})}
-    ${U.icb('trash',{onclick:`event.stopPropagation();Cards.del('${U.actId(c.id)}')`,title:'Delete',class:'wc-act-btn del'})}
-  </div>
-</div>`;
+    const id=U.actId(c.id),carrying=S.wallet.includes(c.id),limit=c.cardType==='Credit'?_cardLimit(c):0;
+    const q=`'${id}'`;
+    const exp={warn:'b-warn',err:'b-err'}[U.expSt(c.expiry)]||'b-muted';
+    const holder=c.holderName&&c.holderName.toLowerCase()!==(S.user.name||'').toLowerCase()?escHtml(c.holderName):'';
+    const sub=[c.last4?'••••&nbsp;'+escHtml(c.last4):'',escHtml(c.cardType||''),holder].filter(Boolean).join(' · ');
+    const badges=(c.expiry?`<span class="badge ${exp}">Expires ${escHtml(c.expiry)}</span>`:'')+(c.archived?'<span class="badge b-muted">Archived</span>':'')+((c.owners||[]).some(o=>o!=='self')?'<span class="badge b-muted">Shared</span>':'');
+    return `<div class="entry" data-id="${escAttr(id)}"><div class="entry-main"><div class="entry-ic vc-ix-238">${typeof LogoEngine!=='undefined'?LogoEngine.html(c.cardName||c.issuer||'Card',36):VC.icon('card',18)}</div><div class="entry-body" data-act="Cards.openDetail(${q})"><div class="entry-name">${escHtml(c.cardName||'Card')}</div><div class="entry-sub sens">${sub}</div><div class="entry-meta">${badges}</div></div>${limit?Ledger.amt(limit,c.currency,'limit'):''}<div class="entry-acts">${U.icb('eye',{onclick:`Cards.openDetail(${q})`,ariaLabel:'View details'})}${U.icb('pencil',{onclick:`Cards.edit(${q})`,ariaLabel:'Edit'})}${U.icb('wallet',{onclick:`Cards.toggleCarry(${q})`,ariaLabel:carrying?'Leave at home today':'Carry today'})}${U.icb('archive',{onclick:`Cards.archive(${q})`,ariaLabel:c.archived?'Unarchive':'Archive'})}${U.icb('trash',{onclick:`Cards.del(${q})`,ariaLabel:'Delete',class:'del'})}${Ledger.more()}</div></div></div>`;
   },
   _showExample(){Modal.open('Example Card Entry',`<div style="background:linear-gradient(135deg,${VCBrand.h_1a3a6b},${VCBrand.h_2d5aa0});border-radius:16px;padding:16px;margin-bottom:14px;color:${VCBrand.h_fff}"><div style="font-size:0.8125rem;font-weight:700;margin-bottom:8px">HBL Premier World Elite</div><div style="font-size:1.125rem;font-weight:600;letter-spacing:4px;font-family:monospace;margin-bottom:8px">**** **** **** 4821</div><div style="display:flex;justify-content:space-between;font-size:0.6875rem"><span>AHMED KARIMI</span><span>09/27</span></div></div><div class="vc-ix-192">Card name: HBL Premier World Elite<br>Network: Mastercard<br>Type: Credit · Premium<br>Last 4: 4821<br>Expiry: 09/27</div><p class="vc-ix-92">This is a preview — nothing is saved.</p>`,`<button type="button" class="btn btn-g" data-act="Modal.close()">Close</button><button type="button" class="btn btn-p" data-act="Modal.close();Cards.openAdd()">+ Add My Card</button>`);},
   _fmtCardNum(input){
@@ -366,32 +283,20 @@ const Cards={
     const thumbEl=document.getElementById('cf-photo-'+targetId);
     const b64=thumbEl&&thumbEl.dataset&&thumbEl.dataset.photo;
     if(!b64)return;
-    const v=document.createElement('div');
-    v.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:pointer';
-    v.onclick=function(){v.remove();};
-    v.innerHTML='<img class="vc-ix-81" src="data:image/jpeg;base64,'+b64+'" alt="Card photo">';
-    document.body.appendChild(v);
+    Ledger.photo(b64,'Card photo');
   },
   _viewPhotoB64(base64){
-    const v=document.createElement('div');
-    v.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:pointer';
-    v.onclick=function(){v.remove();};
-    v.innerHTML='<img class="vc-ix-81" src="data:image/jpeg;base64,'+base64+'" alt="Card photo">';
-    document.body.appendChild(v);
+    Ledger.photo(base64,'Card photo');
   },
 
   form(c={}){
     const isEdit=!!c.id;
     const isVirtual=(c.category||'').toLowerCase()==='virtual'||(c.category||'').toLowerCase()==='digital';
     const _v = escAttr;
-    const homeCc=c.country||(typeof U!=='undefined'?U.homeCC():'');
-    const smartNames=SMART_DB.cards.map(x=>'<option value="'+_v(x.name)+'">').join('');
-    const worldNames=(typeof U!=='undefined'?U.cardOpts(homeCc):'');
-    const cardNames=smartNames+worldNames;
     const myBanks=(window.S?.banks||[]);
     const bankOptions=myBanks.length?myBanks.map(b=>`<option value="${escAttr(b.bankName)}"${(c.linkedBankId===b.id||c.linkedBank===b.bankName)?' selected':''}>${escHtml(b.bankName)}</option>`).join(''):'';
     const bankPicker=myBanks.length?'<div class="vc-ix-9"><label style="font-size:0.6875rem;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:6px">Your Bank</label><select id="cf-mybank" data-act-change="Cards._bankSelected(this.value)" style="width:100%;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text)"><option value="">Select your bank (optional)</option>'+bankOptions+'<option value="__other__">Other / Not listed</option></select></div>':'';
-    return '<datalist id="cfNameDL">'+cardNames+'</datalist>'
+    return U.pickList('cfNameDL','card',c.country)
       +'<datalist id="cfNetDL"><option>Visa</option><option>Mastercard</option><option>American Express</option><option>JCB</option><option>UnionPay</option><option>PayPak</option></datalist>'
       +bankPicker
       +'<div class="fg"><label class="fl">Card Name *</label><input class="inp" id="cf-name" list="cfNameDL" placeholder="e.g. Everyday Visa, Travel card…" autocomplete="off" data-act-input="SMART_DB.fillCard(this.value)" value="'+_v(c.cardName||'')+'"></div>'
@@ -402,10 +307,10 @@ const Cards={
       +(isVirtual?'':'<div><button type="button" class="btn btn-g btn-sm vc-ix-42" data-act="Cards._capturePhoto(\'back\')">Back</button><div class="vc-ix-27" id="cf-photo-back">'+(c.backPhoto?'<img class="vc-ix-41" src="data:image/jpeg;base64,'+c.backPhoto+'" alt="Card back" data-act="Cards._viewPhotoB64(\''+c.backPhoto+'\')" title="Tap to view">':'')+'</div></div>')
       +'</div>'
       +'<details'+(isEdit?' open':'')+' style="margin-top:10px">'
-      +'<summary class="vc-ix-111"><span class="vc-ix-5">More details</span><span class="vc-ix-18">▾</span></summary>'
+      +'<summary class="vc-ix-111"><span class="vc-ix-5">More details</span><span class="vc-ix-18"><i class="lg-chev lg-chev--d" aria-hidden="true"></i></span></summary>'
       +'<div class="vc-ix-112">'
       +'<div class="fr"><div class="fg"><label class="fl">Type</label><datalist id="cfTypeDL"><option>Credit</option><option>Debit</option><option>Prepaid</option><option>Corporate</option><option>Virtual</option></datalist><input class="inp" id="cf-type" value="'+_v(c.cardType||'')+'" list="cfTypeDL" placeholder="Credit, Debit…"></div><div class="fg"><label class="fl">Category</label><datalist id="cfCatDL"><option>Standard</option><option>Gold</option><option>Premium</option><option>Travel</option><option>Cashback</option><option>Rewards</option><option>Business</option><option>Crypto</option><option>BNPL</option><option>Islamic</option><option>Digital</option><option>Virtual</option></datalist><input class="inp" id="cf-cat" value="'+_v(c.category||'')+'" list="cfCatDL" placeholder="Standard, Premium…"></div></div>'
-      +'<div class="fr"><div class="fg"><label class="fl">Country</label><select class="inp" id="cf-cc" data-act-change="Cards._countryChanged(this.value)">'+U.countries(c.country)+'</select></div><div class="fg"><label class="fl">Expiry (MM/YY)</label><input class="inp" id="cf-exp" value="'+_v(c.expiry||'')+'" placeholder="12/28" maxlength="5"></div></div>'
+      +'<div class="fr"><div class="fg"><label class="fl">Country</label><select class="inp" id="cf-cc" data-act-change="Cards._countryChanged(this)">'+U.countriesScoped(c.country)+'</select></div><div class="fg"><label class="fl">Expiry (MM/YY)</label><input class="inp" id="cf-exp" value="'+_v(c.expiry||'')+'" placeholder="12/28" maxlength="5"></div></div>'
       +'<div class="fr"><div class="fg"><label class="fl">CVV</label><input class="inp" id="cf-cvv" value="'+_v(c.cvv||'')+'" maxlength="4" type="password" inputmode="numeric" placeholder="•••"></div><div class="fg"><label class="fl">Card PIN</label><input class="inp" id="cf-cpin" value="'+_v(c.cardPin||'')+'" maxlength="6" type="password" inputmode="numeric" placeholder="••••"></div></div>'
       +'<div class="fg"><label class="fl">Cardholder Name</label><input class="inp" id="cf-holder" value="'+_v(c.holderName||S.user.name||'')+'" placeholder="Name on card"></div>'
       +'<div class="fr"><div class="fg"><label class="fl">Rewards Program</label><input class="inp" id="cf-rprog" value="'+_v(c.rewardsProgram||'')+'" placeholder="Avios, MR…"></div><div class="fg"><label class="fl">Points Balance</label><input class="inp" id="cf-pts" value="'+_v(c.rewardsPoints||'')+'" type="number" placeholder="50000"></div></div>'
@@ -418,27 +323,16 @@ const Cards={
       +'<div style="display:flex;gap:16px;margin-top:4px"><label class="vc-ix-202"><input type="checkbox" id="cf-fav" '+(c.favorite?'checked':'')+'>  Favourite</label><label class="vc-ix-202"><input type="checkbox" id="cf-carry" '+(S.wallet.includes(c.id)?'checked':'')+'>  Carrying</label></div>'
       +'</div></details>';
   },
-  _countryChanged(cc){
-    const dl=document.getElementById('cfNameDL');
-    if(!dl||typeof U==='undefined')return;
-    const smart=(window.SMART_DB?.cards||[]).map(c=>`<option value="${escAttr(c.name)}">`).join('');
-    dl.innerHTML=smart+U.cardOpts(cc||U.homeCC());
+  _countryChanged(el){
+    const cc=U.ccPicked(el), dl=document.getElementById('cfNameDL');
+    if(dl&&cc)dl.dataset.cc=cc;
   },
+  /** One of the person's own banks: its cards come first in the card name list. */
   _bankSelected(bankName){
     const dl=document.getElementById('cfNameDL');
-    if(!dl)return;
-    const allCards=(window.SMART_DB?.cards||[]);
-    const cc=document.getElementById('cf-cc')?.value||(typeof U!=='undefined'?U.homeCC():'');
-    const world=(typeof U!=='undefined'?U.cardOpts(cc):'');
-    if(!bankName||bankName==='__other__'){
-      dl.innerHTML=allCards.map(c=>`<option value="${escAttr(c.name)}"></option>`).join('')+world;
-      return;
-    }
-    const key=bankName.toLowerCase().split(' ')[0];
-    const filtered=allCards.filter(c=>c.name.toLowerCase().includes(key));
-    dl.innerHTML=(filtered.length?filtered:allCards).map(c=>`<option value="${escAttr(c.name)}"></option>`).join('')+world;
+    if(dl)dl.dataset.first=bankName&&bankName!=='__other__'?bankName.toLowerCase().split(' ')[0]:'';
     const bankField=document.getElementById('cf-bank');
-    if(bankField)bankField.value=bankName;
+    if(bankField&&bankName&&bankName!=='__other__')bankField.value=bankName;
   },
   async save(editId=null){
     const name=document.getElementById('cf-name').value.trim();if(!name){Toast.show('Card name required','warning');return;}
@@ -481,7 +375,7 @@ const Cards={
   edit(id){
     const c=S.cards.find(x=>x.id===id);if(!c)return;
     Modal.open('Edit Card',this.form(c),`<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-d btn-sm" data-act="Cards.del('${U.actId(id)}',true)">Delete</button><button type="button" class="btn btn-p" data-act="Cards.save('${U.actId(id)}')">Update</button>`);
-    setTimeout(()=>{[['cf-net',c.network||'Visa'],['cf-type',c.cardType||'Credit'],['cf-cat',c.category||'Standard'],['cf-cc',c.country||'GB'],['cf-own',c.ownership||'personal']].forEach(([i,v])=>{const el=document.getElementById(i);if(el)el.value=v;});},60);
+    setTimeout(()=>{[['cf-net',c.network||'Visa'],['cf-type',c.cardType||'Credit'],['cf-cat',c.category||'Standard'],['cf-own',c.ownership||'personal']].forEach(([i,v])=>{const el=document.getElementById(i);if(el)el.value=v;});U.setCC('cf-cc',c.country||U.homeCC());},60);
   },
   openDetail(id){
     const c=S.cards.find(x=>x.id===id);if(!c)return;
@@ -492,9 +386,9 @@ const Cards={
         +(c.backPhoto?'<div><div class="vc-ix-82">Back</div><img class="vc-ix-204" src="data:image/jpeg;base64,'+c.backPhoto+'" alt="Card back" data-act="Cards._viewPhotoB64(\''+c.backPhoto+'\')"></div>':'')
         +'</div>';
     }
-    const cardNumRow=c.cardNumber&&c.cardNumber.length>=4?`<div class="dr"><span class="drk">Card Number</span><span class="drv sens" id="cdnum-disp">•••• •••• •••• ${c.last4||'????'}</span>${U.icb('eye',{onclick:`(function(){const el=document.getElementById('cdnum-disp');const num='${c.cardNumber}'.replace(/(\\d{4})/g,'$1 ').trim();if(el.dataset.shown){el.textContent='•••• •••• •••• ${c.last4||'????'}';delete el.dataset.shown;}else{el.textContent=num;el.dataset.shown='1';}})()`,ariaLabel:'Reveal card number',size:14})}${U.icb('copy',{onclick:`U.copy('${c.cardNumber}','Card number')`,ariaLabel:'Copy card number',size:14})}</div>`:U.drRow('Last 4','****'+(c.last4||'—'));
+    const cardNumRow=c.cardNumber&&c.cardNumber.length>=4?`<div class="dr"><span class="drk">Card Number</span><span class="drv sens" id="cdnum-disp">•••• •••• •••• ${c.last4||'????'}</span>${U.icb('eye',{onclick:`(function(){const el=document.getElementById('cdnum-disp');const num='${c.cardNumber}'.replace(/(\\d{4})/g,'$1 ').trim();if(el.dataset.shown){el.textContent='•••• •••• •••• ${c.last4||'????'}';delete el.dataset.shown;}else{el.textContent=num;el.dataset.shown='1';}})()`,ariaLabel:'Reveal card number',size:14})}${U.icb('copy',{onclick:`U.copy('${c.cardNumber}','Card number')`,ariaLabel:'Copy card number',size:14})}</div>`:U.drRow('Last 4','•••• '+(c.last4||'—'));
     const linkedBankName=c.linkedBank||(c.linkedBankId?(S.banks.find(b=>b.id===c.linkedBankId)||{}).bankName:'')||'—';
-    Modal.open(c.cardName,'<div>'+[['Card',c.cardName],['Linked Bank',linkedBankName],['Network',c.network||'—'],['Type',c.cardType||'—'],['Category',c.category||'—'],['Country',U.flag(c.country)+' '+U.cname(c.country)]].map(([k,v])=>U.drRow(k,v)).join('')+cardNumRow+[['Expiry',c.expiry||'—'],['CVV',c.cvv?'•••':'-',c.cvv],['Card PIN',c.cardPin?'••••':'-',c.cardPin],['Credit Limit',_cardLimit(c)?U.fmtCur(typeof CurrencyEngine!=='undefined'?CurrencyEngine.toBase(_cardLimit(c),c.currency||'GBP'):_cardLimit(c),S.user.currency||'GBP'):'—'],['Rewards',c.rewardsProgram||'—'],['Points',c.rewardsPoints?U.fmt(c.rewardsPoints):'—'],['Annual Fee',c.annualFee?c.annualFee+'':'-'],['Username',c.username?'••••':'-',c.username],['Pwd Hint',c.pwdHint||'—'],['Ownership',c.ownership||'Personal'],['Notes',c.notes||'—']].map(([k,v,s])=>U.drRow(k,v,s)).join('')+photoHtml+'</div>',`<button type="button" class="btn btn-g" data-act="Modal.close()">Close</button><button type="button" class="btn btn-p" data-act="Cards.edit('${U.actId(id)}');Modal.close()">Edit</button>`);
+    Modal.open(c.cardName,'<div>'+[['Card',c.cardName],['Linked Bank',linkedBankName],['Network',c.network||'—'],['Type',c.cardType||'—'],['Category',c.category||'—'],['Country',U.cname(c.country)]].map(([k,v])=>U.drRow(k,v)).join('')+cardNumRow+[['Expiry',c.expiry||'—'],['CVV',c.cvv?'•••':'-',c.cvv],['Card PIN',c.cardPin?'••••':'-',c.cardPin],['Credit Limit',_cardLimit(c)?U.fmtCur(typeof CurrencyEngine!=='undefined'?CurrencyEngine.toBase(_cardLimit(c),c.currency||'GBP'):_cardLimit(c),S.user.currency||'GBP'):'—'],['Rewards',c.rewardsProgram||'—'],['Points',c.rewardsPoints?U.fmt(c.rewardsPoints):'—'],['Annual Fee',c.annualFee?c.annualFee+'':'-'],['Username',c.username?'••••':'-',c.username],['Pwd Hint',c.pwdHint||'—'],['Ownership',c.ownership||'Personal'],['Notes',c.notes||'—']].map(([k,v,s])=>U.drRow(k,v,s)).join('')+photoHtml+'</div>',`<button type="button" class="btn btn-g" data-act="Modal.close()">Close</button><button type="button" class="btn btn-p" data-act="Cards.edit('${U.actId(id)}');Modal.close()">Edit</button>`);
   },
   fav(id){const c=S.cards.find(x=>x.id===id);if(!c)return;c.favorite=!c.favorite;Store.save();this.render();},
   archive(id){const c=S.cards.find(x=>x.id===id);if(!c)return;c.archived=!c.archived;c.updatedAt=new Date().toISOString();Store.save();this.render();Toast.show(c.archived?'Archived':'Unarchived','info');},

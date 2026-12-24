@@ -21,12 +21,11 @@ const Reminders = {
       const groupItems = items.filter(group.filter);
       if (!groupItems.length) return;
       totalCount += groupItems.length;
-      html += '<div style="font-size:0.6875rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);padding:14px 0 6px">' + group.label + '</div>';
+      html += '<div class="sdiv">' + group.label + '</div>';
       html += groupItems.map(function(r) {
         const badge = r.daysLeft < 0 ? 'b-err' : r.daysLeft <= 7 ? 'b-err' : r.daysLeft <= 30 ? 'b-warn' : 'b-ok';
-        const col = r.daysLeft < 0 ? 'var(--err)' : r.daysLeft <= 7 ? 'var(--err)' : r.daysLeft <= 30 ? 'var(--warn)' : 'var(--ok)';
         const daysLabel = r.daysLeft < 0 ? Math.abs(r.daysLeft) + 'd overdue' : r.daysLeft === 0 ? 'Today' : r.daysLeft + 'd left';
-        return '<div class="entry" style="border-left:3px solid ' + col + '">' +
+        return '<div class="entry">' +
           '<div class="entry-main">' +
             '<div class="entry-ic">' + (typeof VC !== 'undefined' ? VC.iconKey(r.icon || 'bell', 18) : '') + '</div>' +
             '<div class="entry-body">' +
@@ -35,14 +34,14 @@ const Reminders = {
               (function () { if (typeof WorldCal === 'undefined' || !WorldCal.cal() || r.daysLeft == null) return ''; const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + r.daysLeft); const t = WorldCal.fmt(d); return t ? '<div class="entry-sub wc-alt" dir="auto">' + escHtml(t) + '</div>' : ''; })() +
               '<div class="entry-meta"><span class="badge ' + badge + '">' + daysLabel + '</span><span class="badge b-muted">' + escHtml(r.category || '') + '</span></div>' +
             '</div>' +
-            (r.page ? '<button type="button" class="icb" aria-label="Go to" data-act="R.goto(\'' + r.page + '\')" title="Go to">›</button>' : '') +
+            (r.page ? '<button type="button" class="icb" aria-label="Go to" data-act="R.goto(\'' + r.page + '\')" title="Go to"><i class="lg-chev" aria-hidden="true"></i></button>' : '') +
           '</div>' +
         '</div>';
       }).join('');
     });
 
     if (totalCount === 0) {
-      html += '<div class="empty-ios"><div class="ei-ic">' + (typeof VC !== 'undefined' ? VC.icon('target', 32) : '') + '</div><div class="ei-title">All Clear!</div><div class="ei-sub">No upcoming reminders or expiring items.</div></div>';
+      html += '<div class="empty-ios"><div class="ei-ic">' + (typeof VC !== 'undefined' ? VC.icon('target', 32) : '') + '</div><div class="ei-title">Nothing due</div><div class="ei-sub">No upcoming reminders or expiring items.</div></div>';
     }
 
     body.innerHTML = html;

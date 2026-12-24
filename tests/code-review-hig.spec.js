@@ -40,9 +40,9 @@ test.describe('code-review hig fixes', () => {
         { id: 'c1', amount: 1000, currency: 'PKR', location: 'Wallet' },
         { id: 'c2', amount: 50, currency: 'USD', location: 'Safe' },
       ];
-      R.goto('dashboard', true);
+      R.goto('finance-home', true);
     });
-    const cashWidget = page.locator('#dash6-money, .dash6').locator('.ui-widget').filter({ hasText: 'Cash' }).first();
+    const cashWidget = page.locator('.lg-statement').locator('.ui-widget').filter({ hasText: 'Cash' }).first();
     await expect(cashWidget.locator('.ui-footnote .sens')).toHaveCount(2);
     await expect(cashWidget.locator('.ui-footnote')).toContainText('USD');
     await expect(cashWidget.locator('.ui-footnote')).toContainText('PKR');
@@ -125,17 +125,6 @@ test.describe('code-review hig fixes', () => {
     });
     expect(bad).toBe(0);
     await page.evaluate(() => document.getElementById('moneySheet')?.remove());
-  });
-
-  test('home theme dots use ui-segmented markup', async ({ page }) => {
-    await page.goto('/?demo=1');
-    await page.waitForLoadState('load');
-    await page.waitForFunction(() => typeof ThemeEngine !== 'undefined', { timeout: 30000 });
-    await page.evaluate(() => ThemeEngine.renderDots());
-    const seg = page.locator('#homeThemes .ui-segmented');
-    await expect(seg).toHaveCount(1);
-    await expect(seg.locator('button')).toHaveCount(3);
-    await expect(seg).toHaveAttribute('aria-label', 'Appearance');
   });
 
   test('ScrollLock.sync is explicit — no body-wide MutationObserver', async ({ page }) => {

@@ -89,13 +89,10 @@ const AUTH_SCREENS = [
 ];
 
 const ONBOARDING_STEPS = [
-  { step: 1, id: 'step-1', label: 'Onboarding — welcome', file: 'step-01-welcome' },
-  { step: 2, id: 'step-2', label: 'Onboarding — user type', file: 'step-02-user-type' },
-  { step: 3, id: 'step-3', label: 'Onboarding — countries', file: 'step-03-countries' },
-  { step: 4, id: 'step-4', label: 'Onboarding — modules', file: 'step-04-modules' },
-  { step: 5, id: 'step-5', label: 'Onboarding — create PIN', file: 'step-05-pin' },
-  { step: 6, id: 'step-6', label: 'Onboarding — recovery key', file: 'step-06-recovery-key' },
-  { step: 7, id: 'step-7', label: 'Onboarding — ready', file: 'step-07-ready' },
+  { step: 1, id: 'step-1', label: 'Welcome — an empty wallet', file: 'step-01-welcome' },
+  { step: 2, id: 'step-2', label: 'Welcome — first card', file: 'step-02-first-card' },
+  { step: 3, id: 'step-3', label: 'Welcome — PIN', file: 'step-03-pin' },
+  { step: 4, id: 'step-4', label: 'Welcome — recovery key', file: 'step-04-recovery-key' },
 ];
 
 const SETTINGS_TABS = [
@@ -326,11 +323,10 @@ async function showOnboardingStep(page, step) {
     if (typeof OB !== 'undefined') {
       OB.init();
       for (let s = 1; s < targetStep; s++) OB.next(s);
-      if (targetStep === 6) {
+      if (targetStep === 4) {
         const rk = document.getElementById('ob-recovery-key');
         if (rk) rk.textContent = 'AB12CD-34EF56-78GH90-IJ12KL';
       }
-      if (targetStep === 7) OB._renderReadyStats();
     }
   }, step);
 }

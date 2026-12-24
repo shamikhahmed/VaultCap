@@ -42,5 +42,5 @@ node scripts/sync-screenshots.mjs             # OS window thumbs from Cap galler
 
 ## Notes
 
-- No pin-scrub / ScrollTrigger in product UI — splash + Halo + `js/motion.js` only, Cap `--cap-dur-*` tokens, `prefers-reduced-motion` respected.
+- No pin-scrub / ScrollTrigger in product UI — splash and lock dial only, Cap `--cap-dur-*` tokens, `prefers-reduced-motion` respected.
 - World catalog JSON is precached by SW (`assets/data/world-*.min.json`); gallery shots should show catalog-backed pickers when those screens are captured.

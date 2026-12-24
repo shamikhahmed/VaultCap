@@ -41,7 +41,7 @@ const ALL_MODULES=[
   // Cashflow — money moving in/out & obligations
   {id:'loans',   n:'Loans',       ic:'handshake', desc:'Money lent & borrowed',              group:'Cashflow'},
   {id:'expenses',n:'Expenses',   ic:'repeat', desc:'Subscriptions & recurring bills',    group:'Cashflow'},
-  {id:'bc',      n:'Savings Circles', ic:'refresh-cw', desc:'BC, tontine, tanda, susu, chit, stokvel…', group:'Cashflow'},
+  {id:'bc',      n:'Savings circle (BC)', ic:'refresh-cw', desc:'Rounds paid in and your turn for the pot', group:'Cashflow'},
   {id:'remits',  n:'Remittances', ic:'send', desc:'Money sent home — true cost per transfer', group:'Cashflow'},
   {id:'giving',  n:'Giving',      ic:'heart', desc:'Sadaqah, tithe, ma’aser, dana, donations', group:'Cashflow'},
   // Family — under dashboard

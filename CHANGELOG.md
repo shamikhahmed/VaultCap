@@ -1,3 +1,32 @@
+## [5.7.0] — 2026-12-24 · The wallet
+
+- The home screen is now your own cards and papers lying on a desk, each at its real proportions: bank cards, passport, ID, SIMs, car papers and insurance. Tap one, or drag it, and it opens where it lies while the ones in front move down. A passport opens like a booklet.
+- Anything about to run out wears a sticker in the pile. Long runs keep a few in front and square up the others in a deck that fans out. Search reaches inside the deck.
+- The bar of five buttons is gone. Money, Papers and People are plain words, and the tops of your own cards take you back to the wallet.
+- Money: the net worth counts up once, and you can drag along the line, or use the arrow keys, to read any day. The statement follows it. People is a new page for family, contacts, loans and savings circles.
+- Every picture of a safe or dial is removed. On the lock screen each digit lifts one blank card out of a closed wallet.
+- A new wallet starts empty: put your first card in, choose a PIN, save the recovery key. Nothing else is asked.
+- Bank logos: every bundled file was checked by eye. Made-up tiles with initials, and files that showed another company's mark, are no longer used. A bank without a checked logo shows its name.
+- New app icon in every size: three cards in a leather wallet. Browser tabs use a simpler drawing of it that stays clear at 16 px.
+- A wide logo such as HBL's has a tile of its own shape, and the card's name no longer repeats the word the logo spells.
+- Banks, cards, SIM networks and services come only from the countries you chose. With none chosen, the app asks first. Banks you already use come first in the list. "Another country" is for one record only.
+- Fixed: the offer to restore an earlier save after unlocking could fail with an error.
+- New typeface, bundled: B612 (Open Font License). The look is in `css/wallet.css`, the behaviour in `js/core/wallet.js`.
+
+## [5.6.0] — 2026-12-24 · The ledger
+
+- Every screen is redrawn as a private ledger: ruled rows on one surface, the page title, then the exact figure to the penny, with amounts lined up on the right.
+- Net worth now reads like a statement: what you own, what you owe, and a total that adds up line by line.
+- Wide screens have three columns: the sidebar, the page, and a column for details, what is due and recent activity. Opening a record shows it there, without covering the list.
+- The safe dial sits on the lock screen and turns briefly when you lock or unlock. It stays still when your device asks for less motion.
+- Each row has one "more" button in place of a line of small icons. Emoji, capitals, gradients and glow are gone.
+- Lists of banks, cards, brokers, wallets and subscriptions show only your home and other chosen countries, with "Show all countries" at the end. Records from elsewhere keep their value.
+- Savings circles have one plain name everywhere: "Savings circle (BC)".
+- Fixed: editing a bank could change its currency back to the country's usual one.
+- The look is in `css/ledger.css`. The older `halo` and `alive` decoration files are removed.
+- Stored card and document photos open above the detail sheet; before, they opened behind it. Escape or a tap closes them.
+- The install, privacy and widget pages use the ledger look in light and dark (`css/ledger-pages.css`). The privacy table no longer scrolls sideways on phones, and the install page states the real PIN key strength (600,000 rounds).
+
 ## [5.5.3] — 2026-12-24
 
 - Saving the app for offline use now survives a weak connection: each file gets three tries. One dropped request used to cancel it until the next visit.

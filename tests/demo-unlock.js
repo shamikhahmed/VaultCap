@@ -152,7 +152,7 @@ async function seedDemoAndUnlock(page) {
 
 /** @param {import('@playwright/test').Page} page */
 async function openVaultFromHome(page) {
-  const openVault = page.getByRole('button', { name: /Open My Vault|Open sample vault/i });
+  const openVault = page.getByRole('button', { name: /Open my wallet|Open the sample wallet/i });
   if (await openVault.isVisible().catch(() => false)) {
     await openVault.click();
   }
@@ -248,7 +248,7 @@ async function unlockDemoVault(page) {
   if (await page.locator('#pgOnboard').isVisible().catch(() => false)) {
     await seedDemoAndUnlock(page);
   } else if (await page.locator('#pgHome').isVisible().catch(() => false)) {
-    const guided = page.getByRole('button', { name: /Explore a sample vault|Take the guided demo|Open demo vault/i });
+    const guided = page.getByRole('button', { name: /Look through a sample wallet|Take the guided demo/i });
     if (await guided.isVisible().catch(() => false)) {
       await guided.click();
       await page.waitForLoadState('load');

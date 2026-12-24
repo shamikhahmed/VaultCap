@@ -20,6 +20,7 @@ test.describe('VaultCap modules', () => {
   }
 
   test('cards tab renders without escHtml crash', async ({ page }) => {
+    await page.locator('[data-pg="finance-home"]').first().click(); // its group opens first
     await page.locator('[data-pg="cards"]').first().click();
     await expect(page.locator('#pg-cards.on')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#cItems')).toBeVisible();
@@ -30,6 +31,7 @@ test.describe('VaultCap modules', () => {
   });
 
   test('assets tab renders without escHtml crash', async ({ page }) => {
+    await page.locator('[data-pg="finance-home"]').first().click(); // its group opens first
     await page.locator('[data-pg="assets"]').first().click();
     await expect(page.locator('#pg-assets.on')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#aItems')).toBeVisible();
@@ -40,6 +42,7 @@ test.describe('VaultCap modules', () => {
   });
 
   test('family tab renders member content', async ({ page }) => {
+    await page.locator('[data-pg="people-home"]').first().click(); // its group opens first
     await page.locator('[data-pg="family"]').first().click();
     await expect(page.locator('#pg-family.on')).toBeVisible({ timeout: 10000 });
     await page.waitForTimeout(300);

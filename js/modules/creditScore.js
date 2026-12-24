@@ -20,9 +20,9 @@ const CreditScore = {
 
     const scoreColor = !score ? 'var(--text3)'
       : score >= 800 ? 'var(--ok)'
-      : score >= 700 ? VCBrand.h_34c759
+      : score >= 700 ? 'var(--ok)'
       : score >= 600 ? 'var(--warn)'
-      : score >= 500 ? VCBrand.h_ff9f0a
+      : score >= 500 ? 'var(--warn)'
       : 'var(--err)';
 
     const scoreLabel = !score ? 'Not set'
@@ -43,20 +43,8 @@ const CreditScore = {
       '<div class="vc-ix-59">' +
 
       // Score hero
-      '<div style="background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:24px;text-align:center">' +
-        '<div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:12px">Credit Score</div>' +
-        '<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px">' +
-          '<svg width="160" height="160" viewBox="0 0 160 160">' +
-            '<circle cx="80" cy="80" r="66" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12"/>' +
-            (score ? '<circle cx="80" cy="80" r="66" fill="none" stroke="' + scoreColor + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + Math.round((score / 999) * 414) + ' 414" transform="rotate(-90 80 80)" opacity="0.9"/>' : '') +
-          '</svg>' +
-          '<div style="position:absolute;text-align:center">' +
-            '<div style="font-size:' + (score ? '42' : '28') + 'px;font-weight:900;color:' + scoreColor + ';letter-spacing:-2px;line-height:1">' + (score || '—') + '</div>' +
-            '<div style="font-size:0.8125rem;font-weight:700;color:' + scoreColor + ';margin-top:4px">' + scoreLabel + '</div>' +
-          '</div>' +
-        '</div>' +
-        (d.agency ? '<div class="vc-ix-211">Reported by ' + escHtml(d.agency) + '</div>' : '') +
-        (d.lastChecked ? '<div class="vc-ix-3">Last checked: ' + new Date(d.lastChecked).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) + '</div>' : '') +
+      '<div class="lg-total"><p class="lg-total__n">' + (score || 'Not set') + '</p>' +
+        (score ? '<p class="lg-total__d"><span style="color:' + scoreColor + '">' + scoreLabel + '</span>' + (d.agency ? ', reported by ' + escHtml(d.agency) : '') + (d.lastChecked ? ' on ' + Ledger.day(d.lastChecked) : '') + '</p>' : '<p class="lg-total__d">Add the score your credit agency gives you.</p>') +
       '</div>' +
 
       '<button type="button" class="btn btn-p vc-ix-16" data-act="CreditScore.openUpdate()">Update Score</button>' +
@@ -90,7 +78,7 @@ const CreditScore = {
         '<div class="vc-ix-7">' +
           '<div class="vc-ix-28">Score History</div>' +
           history.slice(-8).reverse().map(function(h) {
-            const hColor = h.score >= 800 ? 'var(--ok)' : h.score >= 700 ? VCBrand.h_34c759 : h.score >= 600 ? 'var(--warn)' : 'var(--err)';
+            const hColor = h.score >= 800 ? 'var(--ok)' : h.score >= 700 ? 'var(--ok)' : h.score >= 600 ? 'var(--warn)' : 'var(--err)';
             return '<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)">' +
               '<div class="vc-ix-13">' + new Date(h.date).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'2-digit' }) + '</div>' +
               '<div style="font-size:0.875rem;font-weight:800;color:' + hColor + '">' + h.score + '</div>' +
@@ -124,18 +112,18 @@ const CreditScore = {
       '<div class="vc-ix-7">' +
         '<div class="vc-ix-28">Check Your Credit Report</div>' +
         [
-          ['🇬🇧', 'Experian UK', 'https://www.experian.co.uk', 'Free monthly score'],
-          ['🇬🇧', 'ClearScore (Equifax)', 'https://www.clearscore.com', 'Free, updated weekly'],
-          ['🇬🇧', 'Credit Karma (TransUnion)', 'https://www.creditkarma.co.uk', 'Free TransUnion score'],
-          ['🇵🇰', 'ECIB Pakistan', 'https://www.sbp.org.pk/ecib', 'State Bank credit registry'],
-          ['🇦🇪', 'AECB UAE', 'https://www.aecb.gov.ae', 'Al Etihad Credit Bureau'],
+          ['Experian UK', 'https://www.experian.co.uk', 'Free monthly score'],
+          ['ClearScore (Equifax)', 'https://www.clearscore.com', 'Free, updated weekly'],
+          ['Credit Karma (TransUnion)', 'https://www.creditkarma.co.uk', 'Free TransUnion score'],
+          ['ECIB Pakistan', 'https://www.sbp.org.pk/ecib', 'State Bank credit registry'],
+          ['AECB UAE', 'https://www.aecb.gov.ae', 'Al Etihad Credit Bureau'],
         ].map(function(l) {
           return '<div class="vc-ix-208">' +
             '<div>' +
-              '<div class="vc-ix-245">' + l[0] + ' ' + l[1] + '</div>' +
-              '<div class="vc-ix-3">' + l[3] + '</div>' +
+              '<div class="vc-ix-245">' + l[0] + '</div>' +
+              '<div class="vc-ix-3">' + l[2] + '</div>' +
             '</div>' +
-            '<button type="button" data-act="ActHelpers.openExternal(\'' + l[2] + '\')" style="background:var(--glass2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;color:var(--accent);font-size:0.75rem;cursor:pointer;white-space:nowrap">Visit →</button>' +
+            '<button type="button" data-act="ActHelpers.openExternal(\'' + l[1] + '\')" style="background:var(--glass2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;color:var(--accent);font-size:0.75rem;cursor:pointer;white-space:nowrap">Visit</button>' +
           '</div>';
         }).join('') +
       '</div>' +
@@ -168,7 +156,7 @@ const CreditScore = {
     const score = parseInt(val) || 0;
     const el = document.getElementById('cs-preview');
     if (!el || !score) return;
-    const color = score >= 800 ? 'var(--ok)' : score >= 700 ? VCBrand.h_34c759 : score >= 600 ? 'var(--warn)' : score >= 500 ? VCBrand.h_ff9f0a : 'var(--err)';
+    const color = score >= 800 ? 'var(--ok)' : score >= 700 ? 'var(--ok)' : score >= 600 ? 'var(--warn)' : score >= 500 ? 'var(--warn)' : 'var(--err)';
     const label = score >= 800 ? 'Excellent' : score >= 700 ? 'Good' : score >= 600 ? 'Fair' : score >= 500 ? 'Poor' : 'Very Poor';
     el.style.color = color;
     el.textContent = score + ' — ' + label;

@@ -31,6 +31,9 @@ const Toast = {
 };
 
 // ===================== MODAL =====================
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.querySelector('#overlay.on.lg-docked') && !document.querySelector('.vc-dialog-backdrop, #_ctxOverlay, #cmdPal.on')) Modal.close();
+});
 const Modal = {
   /** Opens modal with title, body HTML, and optional footer HTML. */
   open(title, body, foot = '') {
@@ -44,11 +47,13 @@ const Modal = {
     const ov = document.getElementById('overlay');
     ov.classList.add('on');
     ov.setAttribute('aria-hidden', 'false');
-    if (typeof ScrollLock !== 'undefined') ScrollLock.sync();
     if (typeof InstallPrompt !== 'undefined' && InstallPrompt.sync) InstallPrompt.sync();
+    // Details sit in the inspector column on a wide screen: the ledger beside them stays usable
+    const docked = typeof Ledger !== 'undefined' && Ledger.dock(modal, ov);
+    if (typeof ScrollLock !== 'undefined') ScrollLock.sync();
     if (typeof SheetKeyboard !== 'undefined') SheetKeyboard.bind();
     this._initSwipe();
-    if (typeof FocusTrap !== 'undefined') FocusTrap.trap(modal, () => Modal.close());
+    if (typeof FocusTrap !== 'undefined') { if (docked) FocusTrap.release(); else FocusTrap.trap(modal, () => Modal.close()); }
     // Wire amount formatting to numeric inputs in modal
     setTimeout(() => {
       document.querySelectorAll('.mb input[type=number], .mb input[inputmode=numeric]').forEach(el => {
@@ -94,7 +99,8 @@ const Modal = {
     modal.style.transform = '';
     modal.style.transition = '';
     const ov = document.getElementById('overlay');
-    ov.classList.remove('on');
+    ov.classList.remove('on', 'lg-docked');
+    document.body.classList.remove('lg-has-dock');
     ov.setAttribute('aria-hidden', 'true');
     if (typeof ScrollLock !== 'undefined') ScrollLock.sync();
     if (typeof InstallPrompt !== 'undefined' && InstallPrompt.sync) InstallPrompt.sync();

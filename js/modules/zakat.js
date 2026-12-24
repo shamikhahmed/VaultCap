@@ -164,7 +164,7 @@ const Zakat = {
     const lastUpdated = live ? RatesEngine.lastUpdated() : 'Unknown';
     const isStale = live ? RatesEngine.isStale() : true;
     const hawl = this._hawlStatus();
-    const fmt = function(n) { return cur + ' ' + Math.round(n).toLocaleString(); };
+    const fmt = function(n) { return U.money(n, cur); };
 
     const cashTotal = this._vaultCash(cur);
     const banksTotal = this._vaultBanks(cur);
@@ -207,10 +207,9 @@ const Zakat = {
       '<div class="vc-ix-59">' +
       zakatReminder +
 
-      '<div style="background:linear-gradient(135deg,rgba(76,175,80,.15),rgba(0,150,136,.1));border:1px solid rgba(76,175,80,.3);border-radius:16px;padding:16px">' +
-        '<div style="font-size:0.9375rem;font-weight:800;color:'+VCBrand.h_4caf50+';margin-bottom:4px">Zakat Calculator</div>' +
+      '<div>' +
         '<div class="vc-ix-207">' +
-          'Zakat is due on wealth above nisab held for one full lunar year (hawl). Rate: <strong style="color:'+VCBrand.h_4caf50+'">2.5%</strong>' +
+          'Zakat is due on wealth above nisab held for one full lunar year (hawl). Rate: <strong>2.5%</strong>' +
         '</div>' +
         '<div style="font-size:0.6875rem;color:' + (isStale ? 'var(--warn)' : 'var(--ok)') + ';margin-top:8px;display:flex;align-items:center;gap:4px"><span class="chip-ic">' + ratesIc + '</span> Rates: ' + lastUpdated +
         '</div>' +
@@ -220,8 +219,8 @@ const Zakat = {
         '<div class="vc-ix-28">Settings</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
           '<div style="font-size:0.75rem;color:var(--text2);align-self:center">Nisab standard:</div>' +
-          '<button type="button" data-act="Zakat._nisabType=\'silver\';Zakat._saveState();Zakat.render()" style="padding:6px 12px;border-radius:8px;font-size:0.75rem;font-weight:700;cursor:pointer;touch-action:manipulation;background:' + (this._nisabType === 'silver' ? 'var(--accent)' : 'var(--glass2)') + ';color:' + (this._nisabType === 'silver' ? VCBrand.h_fff : 'var(--text2)') + ';border:1px solid var(--border)">Silver (52.5 tola)</button>' +
-          '<button type="button" data-act="Zakat._nisabType=\'gold\';Zakat._saveState();Zakat.render()" style="padding:6px 12px;border-radius:8px;font-size:0.75rem;font-weight:700;cursor:pointer;touch-action:manipulation;background:' + (this._nisabType === 'gold' ? 'var(--accent)' : 'var(--glass2)') + ';color:' + (this._nisabType === 'gold' ? VCBrand.h_fff : 'var(--text2)') + ';border:1px solid var(--border)">Gold (7.5 tola)</button>' +
+          '<button type="button" data-act="Zakat._nisabType=\'silver\';Zakat._saveState();Zakat.render()" class="tag' + (this._nisabType === 'silver' ? ' on' : '') + '" aria-pressed="' + (this._nisabType === 'silver') + '">Silver (52.5 tola)</button>' +
+          '<button type="button" data-act="Zakat._nisabType=\'gold\';Zakat._saveState();Zakat.render()" class="tag' + (this._nisabType === 'gold' ? ' on' : '') + '" aria-pressed="' + (this._nisabType === 'gold') + '">Gold (7.5 tola)</button>' +
         '</div>' +
         '<div class="vc-ix-154">' +
           'Silver nisab: ' + fmt(nisabSilver) + ' · Gold nisab: ' + fmt(nisabGold) +
@@ -255,7 +254,7 @@ const Zakat = {
         this._zakatField('Silver', 'z-silver', mSilver, 'Silver holdings from your vault', Math.round(silverTotal) === mSilver) +
         this._zakatField('Loans given out', 'z-loans-given', mLoansGiven, 'Money owed TO you that is likely to be repaid', Math.round(loansGiven) === mLoansGiven) +
         this._zakatField('Business inventory', 'z-business', mBusiness, 'Goods/stock held for sale (manual entry)', false) +
-        this._zakatField('BC / Committee (paid in)', 'z-bc', mBc, 'Money paid into rotating committees (receivable)', Math.round(bcZakatable) === mBc) +
+        this._zakatField('Savings circle (BC), paid in', 'z-bc', mBc, 'Money you have paid in and not yet received', Math.round(bcZakatable) === mBc) +
         this._zakatField('Prize Bonds & Savings', 'z-bonds', mBonds, 'Prize bonds and govt securities at face value', Math.round(bondsZakatable) === mBonds) +
         this._zakatField('Other zakatable assets', 'z-other', mOther, 'Any other zakatable wealth not listed above', false) +
         '<div style="border-top:1px solid var(--border);margin:10px 0"></div>' +
@@ -283,12 +282,12 @@ const Zakat = {
 
       '<button type="button" class="btn btn-p vc-ix-16" data-act="Zakat._recalculate()">Calculate Zakat</button>' +
 
-      '<div id="zakat-result" style="display:none;background:linear-gradient(135deg,rgba(76,175,80,.15),rgba(0,150,136,.08));border:1px solid rgba(76,175,80,.3);border-radius:16px;padding:20px;text-align:center">' +
+      '<div id="zakat-result" class="lg-result" style="display:none">' +
         '<div id="zakat-result-inner"></div>' +
       '</div>' +
 
       '<details class="vc-ix-7">' +
-        '<summary class="vc-ix-74">Quranic & Hadith References <span class="vc-ix-4">▾</span></summary>' +
+        '<summary class="vc-ix-74">Quranic & Hadith References <span class="vc-ix-4"><i class="lg-chev lg-chev--d" aria-hidden="true"></i></span></summary>' +
         '<div class="vc-ix-75">' +
           '<div class="vc-ix-26"><strong class="vc-ix-22">Surah At-Tawbah 9:103</strong><br>"Take from their wealth a charity by which you cleanse them and purify them."</div>' +
           '<div class="vc-ix-26"><strong class="vc-ix-22">Surah Al-Baqarah 2:177</strong><br>"...and gave wealth, in spite of love for it, to relatives, orphans, the needy..."</div>' +
@@ -364,7 +363,7 @@ const Zakat = {
     const aboveNisab = netZakatable >= nisabValue;
     const hawl = this._hawlStatus();
     const zakatDue = aboveNisab ? netZakatable * 0.025 : 0;
-    const fmt = function(n) { return cur + ' ' + Math.round(n).toLocaleString(); };
+    const fmt = function(n) { return U.money(n, cur); };
 
     const resultEl = document.getElementById('zakat-result');
     const innerEl = document.getElementById('zakat-result-inner');
@@ -384,18 +383,18 @@ const Zakat = {
 
     innerEl.innerHTML =
       '<div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:8px">Zakat Due</div>' +
-      '<div style="font-size:2.5rem;font-weight:900;color:'+VCBrand.h_4caf50+';letter-spacing:-1px;margin-bottom:4px" id="zakat-due-amount">' + fmt(zakatDue) + '</div>' +
+      '<div style="font-size:2.5rem;font-weight:900;color:var(--ink);letter-spacing:-1px;margin-bottom:4px" id="zakat-due-amount">' + fmt(zakatDue) + '</div>' +
       (live ? (
-        '<div style="font-size:0.8125rem;color:var(--text3);margin-bottom:12px">≈ £' + Math.round(inGBP).toLocaleString() + ' · د.إ' + Math.round(inAED).toLocaleString() + ' · ₨' + Math.round(inPKR).toLocaleString() + '</div>'
+        '<div style="font-size:0.8125rem;color:var(--text3);margin-bottom:12px">≈ £' + Math.round(inGBP).toLocaleString() + ' · AED ' + Math.round(inAED).toLocaleString() + ' · PKR ' + Math.round(inPKR).toLocaleString() + '</div>'
       ) : '') +
       '<div style="font-size:0.75rem;color:var(--text2);margin-bottom:8px">On zakatable wealth of ' + fmt(netZakatable) + ' @ 2.5%</div>' +
       (!hawl.complete ? (
         '<div style="background:rgba(255,152,0,.15);border:1px solid rgba(255,152,0,.3);border-radius:10px;padding:10px;margin-bottom:10px">' +
-          '<div style="font-size:0.75rem;color:var(--warn);font-weight:700">⏳ Hawl not yet complete</div>' +
+          '<div style="font-size:0.75rem;color:var(--warn);font-weight:700">Hawl not yet complete</div>' +
           '<div class="vc-ix-114">Zakat will be due in ' + hawl.remaining + ' days if wealth remains above nisab. Set your hawl date above.</div>' +
         '</div>'
       ) : '') +
-      '<button type="button" data-act="Zakat._printReport()" style="background:rgba(76,175,80,.2);border:1px solid rgba(76,175,80,.4);color:'+VCBrand.h_4caf50+';border-radius:10px;padding:10px 20px;font-size:0.8125rem;font-weight:700;cursor:pointer;touch-action:manipulation;width:100%">Print / Save Report</button>';
+      '<button type="button" class="btn btn-g btn-full" data-act="Zakat._printReport()">Print / Save Report</button>';
   },
 
   _printReport() {
@@ -415,7 +414,7 @@ const Zakat = {
       'Silver: ' + cur + ' ' + g('z-silver').toLocaleString(),
       'Loans given: ' + cur + ' ' + g('z-loans-given').toLocaleString(),
       'Business: ' + cur + ' ' + g('z-business').toLocaleString(),
-      'BC / Committee: ' + cur + ' ' + g('z-bc').toLocaleString(),
+      'Savings circle (BC): ' + cur + ' ' + g('z-bc').toLocaleString(),
       'Prize Bonds & Savings: ' + cur + ' ' + g('z-bonds').toLocaleString(),
       'Other: ' + cur + ' ' + g('z-other').toLocaleString(),
       'Loans owed: -' + cur + ' ' + g('z-loans-owed').toLocaleString(),

@@ -47,7 +47,7 @@ const Onboarding = {
     let content = '';
 
     if (this._step === 0) {
-      overlay.innerHTML = `<div class="cap-poster cap-poster--page"><img class="cap-poster__art" src="assets/welcome.webp" alt="" width="900" height="1440"><div class="cap-poster__copy"><p class="cap-poster__name">VaultCap</p><h1 class="cap-poster__line">Everything you own, locked in your phone.</h1><p class="cap-poster__sub">Accounts, documents and family papers in one encrypted place. Setting up takes 30 seconds.</p><button type="button" class="cap-poster__go" data-act="Onboarding._next()">Set up my vault</button><button type="button" class="cap-poster__alt" data-act="Onboarding._skip()">Skip for now</button></div></div>`;
+      overlay.innerHTML = `<div class="wt-front"><h1>Set up your wallet</h1><p>Where you live and what you keep in it.</p><button type="button" class="btn btn-p" data-act="Onboarding._next()">Set up</button><button type="button" class="btn btn-g" data-act="Onboarding._skip()">Not now</button></div>`;
       document.body.appendChild(overlay);
       return;
     } else if (this._step === 1) {
@@ -60,12 +60,11 @@ const Onboarding = {
               class="ob-country"
               role="button" tabindex="0" aria-pressed="${this._primaryCountry===c.code?'true':'false'}"
               style="padding:14px 12px;border-radius:14px;background:var(--glass);border:2px solid ${this._primaryCountry===c.code?'var(--accent)':'var(--border)'};cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:10px">
-              <span class="vc-ix-183" aria-hidden="true">${c.flag}</span>
               <span class="vc-ix-12">${c.name}</span>
             </div>`).join('')}
         </div>
-        <button type="button" data-act="Onboarding._next()" class="btn btn-p vc-ix-184">Continue →</button>
-        <button class="vc-ix-80" type="button" data-act="Onboarding._back()">← Back</button>`;
+        <button type="button" data-act="Onboarding._next()" class="btn btn-p vc-ix-184">Continue</button>
+        <button class="vc-ix-80" type="button" data-act="Onboarding._back()">Back</button>`;
     } else if (this._step === 2) {
       content = `
         <div class="vc-ix-79">Any other countries?</div>
@@ -81,13 +80,12 @@ const Onboarding = {
             <div data-act="ActHelpers.toggleSecondaryCountry('${c.code}')"
               class="ob-sec"
               style="padding:14px 12px;border-radius:14px;background:${this._secondaryCountries.includes(c.code)?'var(--glass2)':'var(--glass)'};border:2px solid ${this._secondaryCountries.includes(c.code)?'var(--accent)':'var(--border)'};cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:10px">
-              <span class="vc-ix-183">${c.flag}</span>
               <span class="vc-ix-12">${c.name}</span>
             </div>`).join('')}
         </div>
-        <button type="button" data-act="Onboarding._next()" class="btn btn-p vc-ix-184">Continue →</button>
-        <button type="button" data-act="Onboarding._secondaryCountries=[];Onboarding._next()" style="margin-top:8px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">Skip this step →</button>
-        <button class="vc-ix-80" type="button" data-act="Onboarding._back()">← Back</button>`;
+        <button type="button" data-act="Onboarding._next()" class="btn btn-p vc-ix-184">Continue</button>
+        <button type="button" data-act="Onboarding._secondaryCountries=[];Onboarding._next()" style="margin-top:8px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">Skip this step</button>
+        <button class="vc-ix-80" type="button" data-act="Onboarding._back()">Back</button>`;
     } else if (this._step === 3) {
       const moduleOptions = [
         { key:'banking',     icon:'bank', label:'Banking & Cards',    desc:'Banks, cards, cash, credit' },
@@ -116,8 +114,8 @@ const Onboarding = {
               <div class="vc-ix-176">${m.desc}</div>
             </div>`).join('')}
         </div>
-        <button type="button" data-act="Onboarding._next()" class="btn btn-p" style="width:100%;max-width:440px;padding:14px;font-weight:700">Continue →</button>
-        <button class="vc-ix-80" type="button" data-act="Onboarding._back()">← Back</button>`;
+        <button type="button" data-act="Onboarding._next()" class="btn btn-p" style="width:100%;max-width:440px;padding:14px;font-weight:700">Continue</button>
+        <button class="vc-ix-80" type="button" data-act="Onboarding._back()">Back</button>`;
     } else if (this._step === 4) {
       const prefs = [
         { key: 'zakat',       icon: 'moon', label: 'Zakat Calculator', desc: 'Islamic annual wealth obligation' },
@@ -140,13 +138,13 @@ const Onboarding = {
               <div class="pref-check" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.875rem;font-weight:700;color:var(--accent);background:${this._prefs[p.key]?'rgba(0,213,255,.15)':'transparent'}"></div>
             </div>`).join('')}
         </div>
-        <button type="button" data-act="Onboarding._next()" class="btn btn-p" style="width:100%;max-width:400px;padding:16px;font-size:0.9375rem;font-weight:700">Continue →</button>
-        <button class="vc-ix-80" type="button" data-act="Onboarding._back()">← Back</button>`;
+        <button type="button" data-act="Onboarding._next()" class="btn btn-p" style="width:100%;max-width:400px;padding:16px;font-size:0.9375rem;font-weight:700">Continue</button>
+        <button class="vc-ix-80" type="button" data-act="Onboarding._back()">Back</button>`;
     } else if (this._step === 5) {
       const country = this._countries.find(c => c.code === this._primaryCountry);
       const flag = country ? country.flag : '';
       content = `
-        <div style="font-size:3.5rem;margin-bottom:16px;animation:pgIn .4s ease both;display:flex;justify-content:center">${country ? flag : (typeof VC !== 'undefined' ? VC.icon('vault', 48) : '')}</div>
+        <div style="font-size:3.5rem;margin-bottom:16px;animation:pgIn .4s ease both;display:flex;justify-content:center">${country ? flag : (typeof VC !== 'undefined' ? VC.icon('wallet', 48) : '')}</div>
         <div style="font-size:1.625rem;font-weight:800;color:var(--text);margin-bottom:8px;text-align:center;letter-spacing:-0.5px">Your vault is ready.</div>
         <div style="font-size:0.875rem;color:var(--text3);text-align:center;line-height:1.7;max-width:300px;margin-bottom:28px">Everything's set up. Here's what you can do right now:</div>
         <div style="width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;margin-bottom:32px">
@@ -172,7 +170,7 @@ const Onboarding = {
             </div>
           </div>
         </div>
-        <button type="button" data-act="Onboarding._finish()" class="btn btn-p" style="width:100%;max-width:360px;padding:16px;font-size:1rem;font-weight:700;border-radius:16px">Go to My Vault →</button>`;
+        <button type="button" data-act="Onboarding._finish()" class="btn btn-p" style="width:100%;max-width:360px;padding:16px;font-size:1rem;font-weight:700;border-radius:16px">Go to My Vault</button>`;
     }
 
     overlay.innerHTML = `
@@ -271,7 +269,7 @@ const Onboarding = {
       <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:16px;margin:0 0 16px">
         <div style="font-size:0.8125rem;font-weight:700;color:var(--accent);margin-bottom:6px">Personalise Your Vault</div>
         <div style="font-size:0.75rem;color:var(--text3);line-height:1.6;margin-bottom:12px">Set your country, currency, and preferences for a tailored experience.</div>
-        <button type="button" data-act="Onboarding._primaryCountry=S.user.country||'';Onboarding._secondaryCountries=S.user.secondaryCountries||[];Onboarding.show()" class="btn btn-p btn-sm">Run Setup →</button>
+        <button type="button" data-act="Onboarding._primaryCountry=S.user.country||'';Onboarding._secondaryCountries=S.user.secondaryCountries||[];Onboarding.show()" class="btn btn-p btn-sm">Run Setup</button>
       </div>`;
   },
 };

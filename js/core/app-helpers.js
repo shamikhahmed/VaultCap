@@ -222,7 +222,7 @@ const InstallPrompt = (function () {
     b.setAttribute('role', 'region');
     b.setAttribute('aria-label', 'Install VaultCap');
 
-    const icon = typeof VC !== 'undefined' ? VC.icon('vault', 28) : '';
+    const icon = typeof VC !== 'undefined' ? VC.icon('wallet', 28) : '';
     const native = _canNativeInstall();
     b.innerHTML =
       '<div class="vc-install-banner__ic chip-ic" aria-hidden="true">' + icon + '</div>' +

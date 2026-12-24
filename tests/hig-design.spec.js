@@ -57,7 +57,7 @@ for (const theme of ['dark', 'light']) {
       await shot(page, `phone-${theme}-01-dashboard`);
 
       const tabs = page.locator('#btabs [role="tab"]');
-      await expect(tabs).toHaveCount(5);
+      await expect(tabs).toHaveCount(4);
       for (const box of await tabs.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
         expect(box).toBeGreaterThanOrEqual(44);
       }

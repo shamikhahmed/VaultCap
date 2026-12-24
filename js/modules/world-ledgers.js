@@ -72,10 +72,7 @@ const WorldLedgers = (() => {
   const esc = s => (typeof escHtml === 'function' ? escHtml(s) : String(s ?? ''));
   const disp = () => (typeof S !== 'undefined' && S.user && S.user.currency) || 'USD';
   const conv = (n, from, to) => (typeof RatesEngine !== 'undefined' ? RatesEngine.convert(+n || 0, from || to, to) : +n || 0);
-  const money = (n, cur) => {
-    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur || disp(), maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2 }).format(+n || 0); }
-    catch (e) { return (cur || '') + ' ' + Math.round(+n || 0).toLocaleString(); }
-  };
+  const money = (n, cur) => U.money(+n || 0, cur || disp());
   const today = () => new Date().toISOString().slice(0, 10);
   const daysUntil = d => { const t = new Date(d); if (isNaN(t)) return null; const n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((t - n) / 86400000); };
   const addMonths = (iso, m) => { const d = new Date(iso); if (isNaN(d)) return null; const day = d.getDate(); d.setMonth(d.getMonth() + m); if (d.getDate() < day) d.setDate(0); return d.toISOString().slice(0, 10); };
@@ -141,10 +138,10 @@ const WorldLedgers = (() => {
         if (!el) return;
         const items = list().slice().sort(def.sort || ((a, b) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || ''))));
         const name = def.global;
-        el.innerHTML = `<div class="wl-page" style="padding:16px 16px 28px;display:flex;flex-direction:column;gap:14px">
+        el.innerHTML = `<div class="wl-page">
           ${items.length && def.summary ? def.summary(items) : ''}
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn btn-p" style="flex:1" id="${def.page}-add" data-act="${name}.openAdd()">+ ${esc(def.addLabel || 'Add ' + def.noun)}</button>
+          <div class="lg-acts">
+            <button type="button" class="btn btn-p" id="${def.page}-add" data-act="${name}.openAdd()">+ ${esc(def.addLabel || 'Add ' + def.noun)}</button>
             ${def.extraButtons ? def.extraButtons(items) : ''}
           </div>
           ${items.length ? `<div class="wl-list" role="list">${items.map(it => mod._row(it)).join('')}</div>`
@@ -164,7 +161,7 @@ const WorldLedgers = (() => {
               <div class="entry-sub entry-sub--wrap">${def.sub(it)}</div>
               ${badges ? `<div class="entry-meta">${badges}</div>` : ''}
             </div>
-            ${right ? `<div class="wl-right" style="text-align:end;font-weight:800;white-space:nowrap">${right}</div>` : ''}
+            ${right ? `<div class="entry-amt">${right}</div>` : ''}
             <div class="entry-acts">${U.actsViewEditDel(def.global, it.id)}</div>
           </div>
         </div>`;
@@ -286,9 +283,9 @@ const PayIDs = WorldLedgers.make({
     const h = document.getElementById('wl-value-hint');
     if (!h) return;
     let msg = '';
-    if (v && r.check) { const ok = r.check(v, t); if (ok !== true) msg = '⚠︎ ' + ok + ' — saved anyway if you are sure.'; }
-    if (!msg && v && r.id === 'pix' && t === 'CPF' && typeof IdCheck !== 'undefined') { const c = IdCheck.check('BR', 'cpf', v); if (c && c.ok === false) msg = '⚠︎ ' + c.msg; }
-    if (!msg && r.id === 'crypto' && /\b(\w+\s+){11,}\w+\b/.test(v)) msg = '⚠︎ This looks like a seed phrase. Store only the public address here.';
+    if (v && r.check) { const ok = r.check(v, t); if (ok !== true) msg = '' + ok + ' — saved anyway if you are sure.'; }
+    if (!msg && v && r.id === 'pix' && t === 'CPF' && typeof IdCheck !== 'undefined') { const c = IdCheck.check('BR', 'cpf', v); if (c && c.ok === false) msg = '' + c.msg; }
+    if (!msg && r.id === 'crypto' && /\b(\w+\s+){11,}\w+\b/.test(v)) msg = 'This looks like a seed phrase. Store only the public address here.';
     h.textContent = msg;
   },
   validate(rec) {
@@ -303,12 +300,6 @@ const PayIDs = WorldLedgers.make({
   },
   right: it => `<button type="button" class="icb" aria-label="Copy ${WorldLedgers.esc(PayIDs.def.rail(it.rail).n)} handle" data-act="PayIDs.copy('${U.actId(it.id)}')">${typeof VC !== 'undefined' ? VC.icon('copy', 16) : 'Copy'}</button>`,
   sort: (a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0) || String(a.rail).localeCompare(String(b.rail)),
-  summary(items) {
-    const rails = [...new Set(items.map(i => PayIDs.def.rail(i.rail).n))];
-    return `<div class="u-highlight-card"><div class="vc-ix-187">Payment handles</div>
-      <div style="font-size:1.25rem;font-weight:900">${items.length} handle${items.length === 1 ? '' : 's'}</div>
-      <div class="vc-ix-221">${WorldLedgers.esc(rails.join(' · '))}</div></div>`;
-  },
   extraButtons: items => items.some(i => i.primary) ? `<button type="button" class="btn btn-g" id="payids-share" data-act="PayIDs.shareCard()">Share my handles</button>` : '',
   footer: () => `<div class="vc-ix-219"><div class="vc-ix-220">Heirs can find these</div><div class="vc-ix-90">Wallet balances on mobile-money and payment apps are easy to lose when a phone or SIM is lost. Link each handle to its bank or SIM, and keep the vault backed up.</div></div>`,
   detailRows: it => {
@@ -396,10 +387,10 @@ const Remits = WorldLedgers.make({
     if (pct <= REMIT_BENCH.world) return `<span class="badge b-warn" title="Below the world average cost of about 6.5%">${pct.toFixed(1)}% · below world avg</span>`;
     return `<span class="badge b-err" title="Above the world average cost of about 6.5%">${pct.toFixed(1)}% · above world avg</span>`;
   },
-  title: it => (it.recipient || 'Transfer') + (it.recipientCountry ? ' ' + (U.flag ? U.flag(it.recipientCountry) : '') : ''),
-  sub: it => WorldLedgers.esc([it.date, it.provider, REMIT_METHODS[it.method], it.purpose].filter(Boolean).join(' · ')),
+  title: it => (it.recipient || 'Transfer') + (it.recipientCountry ? ', ' + U.cname(it.recipientCountry) : ''),
+  sub: it => WorldLedgers.esc([Ledger.day(it.date), it.provider, REMIT_METHODS[it.method], it.purpose].filter(Boolean).join(' · ')),
   badges: it => { const c = Remits.def.costOf(it); return c && c.hasRecv ? Remits.def.badge(c.pct) : (it.repeat ? '<span class="badge">Monthly</span>' : ''); },
-  right: it => `<div>${WorldLedgers.money(it.sent, it.sentCur)}</div>${+it.received ? `<div class="vc-ix-3">→ ${WorldLedgers.money(it.received, it.recvCur)}</div>` : ''}`,
+  right: it => `<span>${WorldLedgers.money(it.sent, it.sentCur)}</span>${+it.received ? `<small>${WorldLedgers.money(it.received, it.recvCur)} received</small>` : ''}`,
   summary(items) {
     const D = WorldLedgers.disp();
     const y = String(new Date().getFullYear());
@@ -412,19 +403,16 @@ const Remits = WorldLedgers.make({
     const byR = {};
     yr.forEach(i => { byR[i.recipient || '—'] = (byR[i.recipient || '—'] || 0) + WorldLedgers.conv(+i.sent || 0, i.sentCur, D); });
     const top = Object.entries(byR).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    return `<div class="u-highlight-card" id="remits-summary"><div class="vc-ix-187">Sent in ${y}</div>
-      <div class="vc-ix-89">
-        <div class="vc-ix-109"><div class="vc-ix-3">Total sent</div><div style="font-size:1.25rem;font-weight:900">${WorldLedgers.money(sent, D)}</div></div>
-        <div class="vc-ix-109"><div class="vc-ix-3">Fees + FX margin</div><div style="font-size:1.25rem;font-weight:900;color:var(--warn)">${WorldLedgers.money(costs, D)}</div></div>
-      </div>
-      ${avg != null ? `<div style="margin-top:10px">Average true cost: ${Remits.def.badge(avg)}</div>` : ''}
-      ${top.length ? `<div class="vc-ix-221" style="margin-top:8px">${top.map(([n, v]) => WorldLedgers.esc(n) + ' ' + WorldLedgers.money(v, D)).join(' · ')}</div>` : ''}
-    </div>`;
+    return `<dl class="lg-defs" id="remits-summary">
+      <div><dt>Fees and exchange margin</dt><dd class="sens">${WorldLedgers.money(costs, D)}</dd></div>
+      ${avg != null ? `<div><dt>Average true cost</dt><dd>${Remits.def.badge(avg)}</dd></div>` : ''}
+      ${top.map(([n, v]) => `<div><dt>To ${WorldLedgers.esc(n)}</dt><dd class="sens">${WorldLedgers.money(v, D)}</dd></div>`).join('')}
+    </dl>`;
   },
   footer: () => `<div class="vc-ix-219"><div class="vc-ix-220">How true cost is worked out</div><div class="vc-ix-90">Fee plus the exchange-rate margin: what you sent, minus what arrived converted back at the mid-market rate. The world average is about 6.5% (World Bank, 2025); the UN target is 3% by 2030. The rate is frozen when you save, so old transfers keep their numbers.</div></div>`,
   detailRows(it) {
     const c = Remits.def.costOf(it);
-    return [['Date', it.date], ['Recipient', it.recipient], ['Country', it.recipientCountry ? (U.flag(it.recipientCountry) + ' ' + U.cname(it.recipientCountry)) : ''],
+    return [['Date', it.date], ['Recipient', it.recipient], ['Country', it.recipientCountry ? (U.cname(it.recipientCountry)) : ''],
       ['Sent', WorldLedgers.money(it.sent, it.sentCur)], ['Fee', +it.fee ? WorldLedgers.money(it.fee, it.sentCur) : ''], ['Received', +it.received ? WorldLedgers.money(it.received, it.recvCur) : ''],
       ['Mid-market rate', '1 ' + it.sentCur + ' = ' + (+Remits.def.mid2(it)).toLocaleString(undefined, { maximumFractionDigits: 4 }) + ' ' + it.recvCur],
       ['FX margin', c && c.hasRecv ? WorldLedgers.money(c.margin, it.sentCur) : ''], ['True cost', c && c.hasRecv ? c.pct.toFixed(2) + '%' : ''],
@@ -459,14 +447,14 @@ const Giving = WorldLedgers.make({
     { id: 'notes', label: 'Notes', type: 'textarea' },
   ],
   title: it => (GIVING_KINDS[it.kind] || GIVING_KINDS.charity).n + (it.recipient ? ' · ' + it.recipient : ''),
-  sub: it => WorldLedgers.esc([it.date, it.status === 'pledged' ? 'Pledged' : 'Given', it.taxRelief && it.taxRelief !== 'none' ? GIVING_RELIEF[it.taxRelief] : ''].filter(Boolean).join(' · ')),
+  sub: it => WorldLedgers.esc([Ledger.day(it.date), it.status === 'pledged' ? 'Pledged' : 'Given', it.taxRelief && it.taxRelief !== 'none' ? GIVING_RELIEF[it.taxRelief] : ''].filter(Boolean).join(' · ')),
   badges: it => {
     if (it.status !== 'pledged') return '';
     const d = WorldLedgers.daysUntil(it.date);
     return d != null && d < 0 ? '<span class="badge b-err">Pledge overdue</span>' : '<span class="badge b-warn">Pledge</span>';
   },
   rowIcon: () => 'heart',
-  right: it => WorldLedgers.money(it.amount, it.currency),
+  right: it => '<span>' + WorldLedgers.money(it.amount, it.currency) + '</span>',
   summary(items) {
     const D = WorldLedgers.disp();
     const y = String(new Date().getFullYear());
@@ -477,15 +465,12 @@ const Giving = WorldLedgers.make({
     const c = Giving.commitment();
     const target = c.pct > 0 && c.income > 0 ? WorldLedgers.conv(c.income * c.pct / 100, c.currency || D, D) : 0;
     const pct = target ? Math.min(100, Math.round(total / target * 100)) : 0;
-    return `<div class="u-highlight-card" id="giving-summary"><div class="vc-ix-187">Given in ${y}</div>
-      <div class="vc-ix-89">
-        <div class="vc-ix-109"><div class="vc-ix-3">Given</div><div style="font-size:1.25rem;font-weight:900;color:var(--ok)">${WorldLedgers.money(total, D)}</div></div>
-        <div class="vc-ix-109"><div class="vc-ix-3">Pledged</div><div style="font-size:1.25rem;font-weight:900">${WorldLedgers.money(pledged, D)}</div></div>
-      </div>
-      ${target ? `<div style="margin-top:10px;font-size:0.75rem;color:var(--text3)">${WorldLedgers.esc((GIVING_KINDS[c.kind] || {}).n || 'Target')} target ${c.pct}% of ${WorldLedgers.money(c.income, c.currency || D)}: <strong>${WorldLedgers.money(target, D)}</strong> · ${pct}%${total < target ? ' · ' + WorldLedgers.money(target - total, D) + ' to go' : ' · met'}</div>
-        <div style="height:6px;background:var(--border);border-radius:999px;margin-top:6px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Giving target progress"><div style="height:100%;width:${pct}%;background:var(--ok);border-radius:999px"></div></div>` : ''}
-      ${relief ? `<div class="vc-ix-221" style="margin-top:8px">Eligible for tax relief: ${WorldLedgers.money(relief, D)}</div>` : ''}
-    </div>`;
+    return `<dl class="lg-defs" id="giving-summary">
+      <div><dt>Pledged, not yet given</dt><dd class="sens">${WorldLedgers.money(pledged, D)}</dd></div>
+      ${relief ? `<div><dt>Eligible for tax relief</dt><dd class="sens">${WorldLedgers.money(relief, D)}</dd></div>` : ''}
+      ${target ? `<div><dt>${WorldLedgers.esc((GIVING_KINDS[c.kind] || {}).n || 'Target')} target, ${c.pct}% of ${WorldLedgers.money(c.income, c.currency || D)}</dt><dd class="sens">${WorldLedgers.money(target, D)}</dd></div>
+      <div><dt>Target progress</dt><dd>${pct}%${total < target ? ', ' + WorldLedgers.money(target - total, D) + ' to go' : ', met'}</dd></div>` : ''}
+    </dl>`;
   },
   extraButtons: () => `<button type="button" class="btn btn-g" id="giving-target" data-act="Giving.openTarget()">Yearly target</button>`,
   footer: () => `<div class="vc-ix-219"><div class="vc-ix-220">Zakat has its own calculator</div><div class="vc-ix-90">Use Zakat for the 2.5% on wealth held a lunar year. Record what you actually pay here as “Zakat” to keep one giving history.</div></div>`,

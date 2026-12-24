@@ -76,3 +76,32 @@ Plain, warm, short. Sentence case. No exclamation marks. Fictional data is alway
 **Pull-to-refresh: deliberately removed (owner decision, 2026-10-25).** VaultCap is local-first — there is
 nothing to fetch on a pull, and pull-to-refresh firing on ordinary downward swipes made the app feel like it
 "refreshed" itself. Do not reintroduce it. Guarded by `tests/code-review-hig.spec.js` (swipe test).
+
+## Wallet (5.7.0, the current look)
+
+Direction and the case against it: `docs/wallet-direction.md`. Where it differs from anything below or above, it wins.
+
+- **Layers.** `@layer wallet, ledger, legacy, components`. Every declaration in `css/wallet.css` and `css/ledger.css` ends in
+  `!important`, so the earlier layer wins. Nothing in the wallet layer sets `transform` or `height` on `.wt-item`: the springs own them.
+- **One unit.** `--mm` is a real millimetre at this size. Card, ID and SIM carrier 85.6 × 53.98, passport 88 × 125, paper 105 × 148, SIM 25 × 15.
+- **Colour comes from objects.** The app is ink on white, or the reverse. A card takes its bank logo's main colour, else a fixed one from its name.
+- **Logos.** `BankLogos` (`js/core/bank-logos.js`) lists files checked by eye. Not on the list means no logo: show the name. Never initials, never card art.
+  Wide logos are in its `WIDE` list and get a 54 px tile; keep their files trimmed, not squared.
+- **App icon.** `icon.svg` (rounded), `design/icon/app-icon-square.svg` (iOS), `app-icon-maskable.svg` (Android), `favicon.svg` (16 to 32 px).
+  Run `scripts/generate-icons.mjs` and `scripts/generate-ios-icons.mjs` after changing them.
+- **Motion.** `Desk.step` in `js/core/wallet.js`: one damped spring that keeps its speed when its target changes. Reduced motion places things at once.
+- **Lock.** `WalletLock.turn('lock' | 'unlock')`. Same cards and same wait for a real and a decoy PIN.
+- **Countries.** `U.pickRows(kind)` is the only source of names. `Wallet.askCountry()` runs before a form when no country is set.
+- **Type.** B612 for everything, B612 Mono for card digits only.
+
+## Ledger (5.6.0, still under the wallet for lists and forms)
+
+VaultCap reads like a private bank's ledger. `css/ledger.css` holds the look and overrides anything above that disagrees.
+
+- **One surface.** Records are ruled rows, never boxed cards. A black rule opens a section, a grey rule separates rows, a double rule closes a total.
+- **Title, then figure.** Every page is a plain title, the exact figure (`Ledger.PAGES`), then one line of context. Amounts are exact, right-aligned and tabular (`U.money`, `Ledger.amt`).
+- **10px corners** on controls and sheets only. No gradients, glow, shadows, capitals or emoji. Icons come from `VC.icon`.
+- **Phone:** the five tabs on a flat opaque bar; their sheets are ruled lists with values. **Wide (1180px and up):** sidebar, ledger, inspector. Record details dock in the inspector (`Ledger.dock`).
+- **One action per row.** `Ledger.more()` opens the row's actions; the original buttons stay in the page as its source.
+- **How the sheet wins.** `index.html` declares `@layer ledger, legacy, components` first. In the first layer `!important` beats every other sheet and inline styles, so every declaration in `ledger.css` carries it. Do not set `display` there on elements the app shows and hides, or `transform` on rows that swipe.
+- **Pickers.** Use `U.pickList(id, kind, country)` for banks, cards, brokers, subscriptions and services, and `U.countriesScoped()` for country menus.

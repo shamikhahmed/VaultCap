@@ -50,493 +50,66 @@ function _sparkLine(history) {
   '</div>';
 }
 
-function _nwSparkline(hist) {
-  const h = (hist || []).slice(-30);
-  if (h.length < 2) return '';
-  const max = Math.max(...h.map(x=>x.v)), min = Math.min(...h.map(x=>x.v));
-  const range = max - min || 1;
-  const pts = h.map((x,i) => {
-    const px = (i/(h.length-1))*240+10;
-    const py = 30 - ((x.v-min)/range)*24;
-    return [px.toFixed(1), py.toFixed(1)];
-  });
-  const lineStr = pts.map(p=>p[0]+','+p[1]).join(' ');
-  const areaStr = pts.map(p=>p[0]+','+p[1]).join(' ')+' '+pts[pts.length-1][0]+',38 '+pts[0][0]+',38';
-  const last = pts[pts.length-1];
-  const trend = h[h.length-1].v >= h[0].v;
-  const col = trend ? VCBrand.h_34c759 : VCBrand.h_ff453a;
-  const gid = 'nwg'+Math.random().toString(36).slice(2,7);
-  return '<svg viewBox="0 0 260 42" style="width:100%;height:40px;margin-top:8px;overflow:hidden" preserveAspectRatio="none">' +
-    '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+col+'" stop-opacity="0.22"/><stop offset="100%" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>' +
-    '<polygon points="'+areaStr+'" fill="url(#'+gid+')" />' +
-    '<polyline points="'+lineStr+'" fill="none" stroke="'+col+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>' +
-    '<circle cx="'+last[0]+'" cy="'+last[1]+'" r="3.5" fill="'+col+'"/>' +
-    '</svg>';
-}
-
 const Dash={
   render(){
-    const h=new Date().getHours();
-    const greet=h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
-    const el=document.getElementById('dashGreet');
-    if(el){const nm=(S.user.name||'').trim();el.innerHTML=nm?`<div class="dg-greet">${greet}</div><div class="dg-name">${typeof escHtml==='function'?escHtml(nm):nm}</div>`:`<div class="dg-name">${greet}</div>`;}
-    const dl=document.getElementById('dashDate');
-    if(dl)dl.textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     const b = document.getElementById('dashBody');
     if (!b) return;
-
-    const cur = S.user.currency || 'GBP';
-    const btn = document.getElementById('currBtn'); if (btn) btn.textContent = cur;
-    const cmdBtn = document.getElementById('dashCmdBtn');
-    if (cmdBtn) cmdBtn.style.display = window.matchMedia('(max-width:480px)').matches ? 'none' : (window.matchMedia('(min-width:700px)').matches ? 'none' : '');
-
-    const _COUNTRY_CUR_MAP = typeof COUNTRY_CUR !== 'undefined' ? COUNTRY_CUR : {PK:'PKR',GB:'GBP',AE:'AED',US:'USD',CA:'CAD',AU:'AUD',SA:'SAR',QA:'QAR'};
-    const homeCur = (S.user.homeCurrency || _COUNTRY_CUR_MAP[S.user.country] || 'PKR').toUpperCase();
-    const itemCur = (c) => (c && String(c).trim()) ? String(c).trim().toUpperCase() : homeCur;
-    const toB = (a, c) => typeof CurrencyEngine !== 'undefined' ? CurrencyEngine.toBase(a || 0, itemCur(c)) : (a || 0);
-    const toCur = (pkr, c) => CurrencyEngine.fromBase(pkr, c || cur);
-    const fmt = pkr => U.fmtCur(pkr, cur);
-
-    const ctxBar = typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.bar('dashboard') : '';
-
-    const activeCtx = typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.get() : 'ALL';
-    const ctxFilter = arr => (activeCtx === 'ALL' || !activeCtx) ? (arr||[]) : (typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.filter(arr||[]) : (arr||[]));
-
-    const nw = CurrencyEngine.computeNetWorthPKR({ ctxFilter });
-    const { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, lentPKR, debtPKR, nwPKR } = nw;
-
-    let hist = S.user.nwHistory || [];
-    if (hist.some(h => h && !h.base)) {
-      hist = hist.map(h => {
-        if (!h) return h;
-        if (h.base === 'PKR') return h;
-        return { v: toB(h.v, cur), d: h.d, base: 'PKR' };
-      });
-      S.user.nwHistory = hist;
-      Store.save();
-    }
-    const histPKR = hist.map(h => ({ v: h.v, d: h.d }));
-    const histDisplay = histPKR.map(h => ({ v: Math.round(toCur(h.v, cur)), d: h.d }));
-    const todayStr = new Date().toISOString().split('T')[0];
-    const prevEntry = [...histPKR].reverse().find(h => h.d !== todayStr);
-    const prevPKR = prevEntry ? prevEntry.v : null;
-    const nwDisplay = Math.round(toCur(nwPKR, cur));
-    const prevDisplay = prevPKR !== null ? Math.round(toCur(prevPKR, cur)) : null;
-    const trendDir = prevDisplay !== null ? (nwDisplay > prevDisplay ? 1 : nwDisplay < prevDisplay ? -1 : 0) : 0;
-    const trendArrow = trendDir > 0 ? `<span style="color:var(--ok);font-size:1.25rem">↑</span>` : trendDir < 0 ? `<span style="color:var(--err);font-size:1.25rem">↓</span>` : '';
-    const monthAgo = [...histPKR].reverse().find(h => (new Date() - new Date(h.d)) >= 25*24*60*60*1000);
-    const monthAgoDisplay = monthAgo ? Math.round(toCur(monthAgo.v, cur)) : null;
-    const pctChange = monthAgoDisplay && monthAgoDisplay > 0 ? ((nwDisplay - monthAgoDisplay) / Math.abs(monthAgoDisplay) * 100) : null;
-    const pctStr = pctChange !== null ? (pctChange >= 0 ? '+' : '') + pctChange.toFixed(1) + '% vs 30d' : '';
-
-    // Auto-save today's net worth to history (always PKR base)
-    try {
-      const today = new Date().toISOString().split('T')[0];
-      if (!hist.length || hist[hist.length-1].d !== today) {
-        hist.push({v: nwPKR, d: today, base: 'PKR'});
-        if (hist.length > 180) hist.splice(0, hist.length - 180);
-        S.user.nwHistory = hist;
-        Store.save();
-      } else if (hist[hist.length-1].base !== 'PKR') {
-        hist[hist.length-1] = { v: nwPKR, d: today, base: 'PKR' };
-        S.user.nwHistory = hist;
-        Store.save();
-      }
-    } catch(e) {}
-
-    // Expiry alerts
-    const now = new Date();
-    const in60 = new Date(now.getTime() + 60*24*60*60*1000);
-    const expiringCards = (S.cards||[]).filter(c => {
-      if (!c.expiry) return false;
-      const parts = c.expiry.split('/');
-      if (parts.length !== 2) return false;
-      const exp = new Date('20'+parts[1]+'-'+parts[0]+'-01');
-      return exp <= in60 && exp >= now;
-    });
-    const expiringDocs = (S.documents||[]).filter(d => {
-      const exp = typeof docExpiry === 'function' ? docExpiry(d) : (d.expiryDate || d.expiry);
-      if (!exp) return false;
-      const dt = new Date(exp);
-      return !isNaN(dt) && dt <= in60 && dt >= now;
-    });
-    const allExpiring = [
-      ...expiringCards.map(c => ({id:c.id, name:c.cardName||c.name, type:'card', days:Math.round((new Date('20'+c.expiry.split('/')[1]+'-'+c.expiry.split('/')[0]+'-01')-now)/(1000*60*60*24))})),
-      ...expiringDocs.map(d => ({id:d.id, name:d.holderName||d.docType||d.title||'Document', type:'doc', days:Math.round((new Date(docExpiry(d))-now)/(1000*60*60*24))}))
-    ].sort((a,b) => a.days-b.days);
-
-    // Backup reminder
-    const lastBackup = S.user?.lastBackup ? new Date(S.user.lastBackup) : null;
-    const daysSinceBackup = lastBackup ? Math.floor((Date.now() - lastBackup) / (1000*60*60*24)) : 999;
-    const backupNeeded = daysSinceBackup > 14 && !VaultProfiles.isDemo();
-
-    // Vault health — single source: VaultHealth service
-    const health = typeof VaultHealth !== 'undefined' ? VaultHealth.score() : 0;
-    const healthColor = VaultHealth.color(health);
-
-    const stats = [
-      {icon:'bank', label:'Banks', value:(S.banks||[]).length, page:'banks'},
-      {icon:'card', label:'Cards', value:(S.cards||[]).length, page:'cards'},
-      {icon:'file', label:'Docs', value:(S.documents||[]).length, page:'documents'},
-      {icon:'trending-up', label:'Invested', value:(S.investments||[]).length, page:'investments'},
-    ];
-
-    const wCards = S.cards.filter(c => S.wallet.includes(c.id));
-    const billsHtml = (typeof Bills !== 'undefined') ? `<div class="vc-ix-131" id="billsWidget">${Bills.renderWidget ? Bills.renderWidget() : ''}</div>` : '';
-    const nwHistHtml = (typeof NetWorthHistory !== 'undefined') ? `<div class="vc-ix-131">${NetWorthHistory.renderWidget()}</div>` : '';
-
-    const ctxFilt = arr => typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.filter(arr||[]) : (arr||[]);
-
-    const breakdown=[{label:'Banks',value:bankPKR,color:'var(--chart-1)',icon:'bank'},{label:'Cash',value:cashPKR,color:'var(--chart-2)',icon:'banknote'},{label:'Investments',value:invPKR,color:'var(--chart-3)',icon:'trending-up'},{label:'Assets',value:asPKR,color:'var(--chart-4)',icon:'building'},{label:'BC, bonds, money lent',value:bcPKR+bondsPKR+lentPKR,color:'var(--chart-5)',icon:'handshake'}].filter(x=>x.value>0);
-    const brTotal = breakdown.reduce((s,x)=>s+x.value,0) || 1;
-    const breakdownHtml=breakdown.length>1?`<div style="padding:0 16px;margin-top:14px;margin-bottom:14px"><div style="background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><div style="font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3)">Net Worth Breakdown</div><button type="button" class="tap-link" data-act="ActHelpers.toggleDisplay('dash-nw-br-body',this)" style="margin:0;min-height:36px;padding:6px 4px;font-size:0.6875rem">Details<span class="tap-link-caret">Show</span></button></div><div style="height:8px;border-radius:999px;overflow:hidden;display:flex;gap:1px;margin-bottom:12px">${breakdown.map(x=>`<div style="flex:${(x.value/brTotal*100).toFixed(2)};background:${x.color};height:100%;min-width:2px" title="${x.label}: ${fmt(x.value)}"></div>`).join('')}</div><div class="vc-ix-17" id="dash-nw-br-body"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center">${breakdown.map(x=>`<div style="display:flex;align-items:center;gap:6px;min-width:0"><div style="width:8px;height:8px;border-radius:2px;background:${x.color};flex-shrink:0"></div><div style="font-size:0.6875rem;color:var(--text3);display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="chip-ic">${_uiIcon(x.icon,12)}</span>${x.label}</div></div><div style="font-size:0.6875rem;font-weight:700;color:var(--text);white-space:nowrap;flex-shrink:0;text-align:right" class="sens">${fmt(x.value)}</div>`).join('')}</div>${debtPKR>0?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:0.6875rem;gap:8px"><span style="color:var(--text3);flex:1">Liabilities</span><span style="color:var(--err);font-weight:700;white-space:nowrap">− ${fmt(debtPKR)}</span></div>`:''}</div></div></div>`:'';
-
-    const prevNW = histDisplay.length >= 2 ? histDisplay[histDisplay.length-2].v : nwDisplay;
-    const nwChange = nwDisplay - prevNW;
-    const nwChangeStr = (nwChange >= 0 ? '▲ +' : '▼ −') + U.fmtDisplay(nwChange, cur);
-    const sparkline = _nwSparkline(histDisplay.length ? histDisplay : [{v:nwDisplay,d:todayStr}]);
-    const _COUNTRY_CUR = typeof COUNTRY_CUR !== 'undefined' ? COUNTRY_CUR : {PK:'PKR',GB:'GBP',AE:'AED',US:'USD',CA:'CAD',AU:'AUD',SA:'SAR',QA:'QAR'};
-    const secondaryCurs = (S.user.secondaryCountries || []).map(c => (typeof countryCurrency === 'function' ? countryCurrency(c) : _COUNTRY_CUR[c])).filter(c => c && c !== cur).slice(0, 2);
-    const multiCurHtml = secondaryCurs.length > 0
-      ? '<div style="font-size:0.75rem;color:var(--text3);margin-top:6px;display:flex;gap:12px;flex-wrap:wrap" class="sens">' +
-        secondaryCurs.map(c => '<span>≈ ' + U.fmtCur(nwPKR, c) + '</span>').join('') + '</div>'
-      : '';
-
-    const familyMC = typeof Family !== 'undefined' ? Family.memberCount() : 0;
-    const familyNW = typeof Family !== 'undefined' ? Family.totalNetWorthPKR() : 0;
-    const familyWidget = familyMC > 0
-      ? '<div style="padding:0 16px;margin-top:14px"><div data-act="R.goto(\'family\')" style="background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:14px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:12px">' +
-        '<div class="vc-ix-65">' + _uiIcon('users', 24) + '</div>' +
-        '<div class="vc-ix-5"><div class="vc-ix-25">Family Vault</div>' +
-        '<div class="vc-ix-36">'+familyMC+' member'+(familyMC!==1?'s':'')+' · '+fmt(familyNW)+' combined</div></div>' +
-        '<div class="vc-ix-86">›</div>' +
-        '</div></div>'
-      : '';
-
-    const bankTotal = ctxFilter(S.banks||[]).reduce((a,b) => a + toB(b.balance||0, b.currency), 0);
-    const invTotal = ctxFilter(S.investments||[]).reduce((a,i) => a + toB(i.currentValue||0, i.currency), 0);
-    const cashRows = ctxFilter(S.cash||[]);
-    const cashTotal = cashRows.reduce((a,c) => a + toB(c.amount||0, c.currency), 0);
-    const cashByCur = {};
-    cashRows.forEach(c => {
-      const cur = c.currency || 'PKR';
-      cashByCur[cur] = (cashByCur[cur] || 0) + (c.amount || 0);
-    });
-    const cashCurKeys = Object.keys(cashByCur);
-    const _cashEsc = (s) => (typeof UIKit !== 'undefined' ? UIKit.esc(String(s)) : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'));
-    const cashBreakdown = cashCurKeys.length > 1
-      ? cashCurKeys.map(cur => '<span class="sens">' + _cashEsc(U.fmt(cashByCur[cur])) + ' ' + _cashEsc(cur) + '</span>').join(' · ')
-      : '';
-
-    const assetTotal = ctxFilter(S.assets||[]).reduce((a,x) => {
-      if ((x.assetType==='precious_metals'||x.assetType==='precious') && x.weight && typeof RatesEngine!=='undefined') {
-        const worth=RatesEngine.metalValue(x,'PKR');
-        if(worth!==null) return a+worth;
-      }
-      return a + toB(x.currentValue||x.purchasePrice||0, x.currency);
-    }, 0);
-    const assetCount = ctxFilter(S.assets||[]).length;
-
-    const _alerts = (S.alerts || []).filter(a => !a.dismissed && a.dueDate).sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate)).slice(0, 3);
-    const _reminders = (S.reminders || []).filter(r => !r.done).sort((a,b) => new Date(a.dueDate||0) - new Date(b.dueDate||0)).slice(0, 2);
-    const _allActions = [..._alerts.map(a => ({...a, _type:'alert'})), ..._reminders.map(r => ({...r, _type:'reminder'}))].slice(0, 4);
-    const upcomingActions = _allActions.length ?
-      '<div class="vc-ix-30">' +
-      '<div style="font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:6px"><span class="chip-ic">' + _uiIcon('clock', 14) + '</span>Upcoming</div>' +
-      _allActions.map((a,i) => {
-        const daysLeft = a.dueDate ? Math.ceil((new Date(a.dueDate) - new Date()) / 86400000) : null;
-        const urgency = daysLeft !== null && daysLeft <= 7 ? 'var(--err)' : daysLeft !== null && daysLeft <= 30 ? 'var(--warn)' : 'var(--text3)';
-        return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;' + (i < _allActions.length-1 ? 'border-bottom:1px solid var(--border)' : '') + '">' +
-          '<div class="vc-ix-87">' + _uiIcon(a._type === 'alert' ? 'bell' : 'pin', 18) + '</div>' +
-          '<div class="vc-ix-5"><div class="vc-ix-12">' + (a.title||a.name||'Reminder').replace(/</g,'&lt;') + '</div>' +
-          (daysLeft !== null ? '<div style="font-size:0.6875rem;color:' + urgency + '">' + (daysLeft < 0 ? 'Overdue' : daysLeft === 0 ? 'Today' : daysLeft + ' days left') + '</div>' : '') +
-          '</div></div>';
-      }).join('') +
-      '</div>' : '';
-
-    const entityTotal = ['banks','cards','investments','cash','loans','documents','assets'].reduce((a,k)=>a+(S[k]||[]).length,0);
-    const lastBackupLabel = S.user?.lastBackup ? new Date(S.user.lastBackup).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : '—';
-
-    const setupBanner = (S.user.setupProgress && S.user.setupProgress.profileDone === false) ? `
-    <div style="margin:0 16px 16px;background:var(--glass2);border:1px solid var(--border2);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
-      <div class="vc-ix-20">
-        <div style="font-size:0.875rem;font-weight:700;margin-bottom:4px">Finish profile setup</div>
-        <div style="font-size:0.75rem;color:var(--text2);line-height:1.45">Add countries and set your default currency.</div>
-      </div>
-      <button type="button" class="btn btn-p btn-sm vc-ix-21" data-act="ActHelpers.gotoSettingsTab('profile')">Continue →</button>
-    </div>` : '';
-
-    const totalItems = (S.banks||[]).length + (S.cards||[]).length + (S.documents||[]).length + (S.investments||[]).length + (S.cash||[]).length;
-    const firstStepItems = [
-      {icon:'bank', label:'Bank account', module:'banks', action:"Banks.openAdd()"},
-      {icon:'file', label:'Document', module:'documents', action:"DocsModule.openAdd()"},
-      {icon:'card', label:'Card', module:'cards', action:"Cards.openAdd()"},
-      {icon:'trending-up', label:'Investment', module:'investments', action:"Inv.openAdd()"},
-    ].filter(i => isModOn(i.module));
-    const firstStepsBanner = totalItems === 0 && firstStepItems.length ? `
-    <div style="margin:0 16px 16px;background:var(--glass);border:1px solid var(--border2);border-radius:20px;padding:18px 16px">
-      <div style="font-size:0.8125rem;font-weight:700;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">Start here</div>
-      <div style="font-size:0.9375rem;font-weight:700;margin-bottom:6px">Your vault is ready — add your first item</div>
-      <div style="font-size:0.8125rem;color:var(--text2);margin-bottom:16px;line-height:1.5">Everything stays on this device, encrypted with your PIN.</div>
-      <div class="vc-ix-133 first-steps-grid">
-        ${firstStepItems.map(i => `<button type="button" data-act="${i.action}" class="btn btn-g btn-sm" style="justify-content:flex-start;gap:8px;padding:10px 12px;min-width:0"><span class="chip-ic">${_uiIcon(i.icon, 14)}</span>${i.label}</button>`).join('')}
-      </div>
-      ${(S.user.setupProgress && S.user.setupProgress.profileDone === false) ? `<button type="button" class="tap-link first-steps-profile" data-act="ActHelpers.gotoSettingsTab('profile')">Set your countries &amp; currency →</button>` : ''}
-    </div>` : '';
-
-    const moneyCount = (S.banks||[]).length + (S.cards||[]).length + (S.cash||[]).length;
-    const wealthCount = (S.investments||[]).length + (S.assets||[]).length + (S.bonds||[]).length;
-    const identityCount = (S.documents||[]).length + (S.sims||[]).length + (S.emails||[]).length + (S.digital||[]).length;
-    const sealOk = health >= 70;
-
-    const chambers = [
-      { id:'money', label:'Money', page:'finance-home', icon:'banknote', count:moneyCount, show: typeof isPageModOn==='function' ? isPageModOn('finance-home') : true },
-      { id:'wealth', label:'Wealth', page:'assets-home', icon:'trending-up', count:wealthCount, show: typeof isPageModOn==='function' ? isPageModOn('assets-home') : true },
-      { id:'identity', label:'Identity', page:'vault-home', icon:'id-card', count:identityCount, show: typeof isPageModOn==='function' ? isPageModOn('vault-home') : true },
-      { id:'family', label:'Family', page:'family', icon:'users', count:familyMC, show: isModOn('family') },
-      { id:'zakat', label:'Zakat', page:'zakat', icon:'moon', count:0, show: isModOn('zakat') },
-      { id:'tools', label:'Tools', page:'alerts', icon:'bell', count:allExpiring.length, show: true },
-    ].filter(c => c.show);
-
-    const activityRows = (S.activity||[]).slice(0,5).map((a,i) => `
-      <div class="ledger-strip" style="--strip-i:${i}">
-        <div class="ledger-strip__dot" aria-hidden="true"></div>
-        <div class="ledger-strip__body">
-          <div class="ledger-strip__title">${(a.a||'Activity').replace(/</g,'&lt;')}</div>
-          <div class="ledger-strip__time">${Activity.ago(a.t)}</div>
-        </div>
-      </div>`).join('');
-
-    const activityBlock = (S.activity||[]).length > 0 ? `
-    <div class="dash-activity vc-ix-30">
-      <div class="vc-ix-88">
-        <div class="vc-ix-134">Recent Activity</div>
-        <button type="button" class="tap-link" data-act="R.goto('timeline')">See all →</button>
-      </div>
-      <div class="ledger-stack">${activityRows}</div>
-    </div>` : '';
-
-    const healthBlock = `
-    <div class="dash-health-block vc-ix-30">
-      <div class="vc-ix-135"><span class="chip-ic">${_uiIcon('shield', 14)}</span>Vault Health</div>
-      <div class="vault-panel" style="padding:14px 16px;border-radius:14px">
-        <div class="vc-ix-136">
-          <div class="vc-ix-12">Security Score</div>
-          <div style="font-size:1.25rem;font-weight:900;color:${healthColor};font-family:var(--mono)">${health}%</div>
-        </div>
-        <div style="height:6px;background:var(--glass2);border-radius:3px;overflow:hidden">
-          <div style="height:100%;width:${health}%;background:${healthColor};border-radius:3px;transition:width .5s"></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          ${(typeof VaultHealth !== 'undefined' ? VaultHealth.checks() : []).map(({ok,label}) => `<div style="font-size:0.6875rem;padding:4px 9px;border-radius:20px;border:1px solid ${ok?'rgba(48,209,88,.25)':'rgba(255,69,58,.2)'};background:${ok?'rgba(48,209,88,.1)':'rgba(255,69,58,.08)'};color:${ok?'var(--ok)':'var(--err)'};font-weight:500;white-space:nowrap">${ok?'OK':'Fix'} ${label}</div>`).join('')}
-        </div>
-      </div>
-    </div>`;
-
-    const inspectorHtml = `
-    <aside class="dash-inspector" aria-label="Vault inspector">
-      <div class="dash-inspector__plaque vault-display-title">Inspector</div>
-      <div class="dash-inspector__seal vault-panel">
-        <div class="dash-inspector__seal-row">
-          <span class="chip-ic">${_uiIcon('lock', 16)}</span>
-          <span>${sealOk ? 'Sealed' : 'Review'}</span>
-          <strong style="color:${healthColor};margin-left:auto;font-family:var(--mono)">${health}%</strong>
-        </div>
-        <div class="dash-inspector__meta">${entityTotal} records · ${lastBackupLabel} backup</div>
-      </div>
-      <div class="dash-inspector__section">
-        <div class="dash-inspector__h">Chambers</div>
-        <div class="dash-inspector__chambers">
-          ${chambers.slice(0,5).map(c => `<button type="button" class="dash-inspector__chip" data-act="R.goto('${c.page}')">${c.label}${c.count!=null?' · '+c.count:''}</button>`).join('')}
-        </div>
-      </div>
-      ${(S.activity||[]).length ? `<div class="dash-inspector__section"><div class="dash-inspector__h">Ledger</div><div class="ledger-stack ledger-stack--compact">${activityRows}</div><button type="button" class="tap-link vc-ix-52" data-act="R.goto('timeline')">Full timeline →</button></div>` : ''}
-      <div class="dash-inspector__section">
-        <button type="button" class="btn btn-p btn-sm btn-full" data-act="CMD.open()">Search</button>
-        <button type="button" class="btn btn-g btn-sm btn-full vc-ix-52" data-act="R.lock()">Lock vault</button>
-      </div>
-    </aside>`;
-
-    // ── 6.0 HIG dashboard: hero card, money tiles, security + vault lists (UIKit, DESIGN.md) ──
-    const K = UIKit;
-    const heroDelta = (nwChange !== 0 || pctStr)
-      ? '<p class="dash6-hero__delta">' +
-        (nwChange !== 0 ? '<span style="color:' + (nwChange >= 0 ? 'var(--success)' : 'var(--danger)') + '">' + nwChangeStr + '</span>' : '') +
-        (pctStr ? '<span>' + pctStr + '</span>' : '') + '</p>'
-      : '';
-    const heroCard = '<div class="ui-card ui-card--lg dash6-hero">' +
-      '<p class="ui-eyebrow">' + (activeCtx !== 'ALL' ? 'Net worth · ' + U.cname(activeCtx) : 'Net worth') + '</p>' +
-      '<p class="dash6-hero__value sens num">' + fmt(nwPKR) + '</p>' + heroDelta + sparkline + multiCurHtml + '</div>';
-    const moneyTiles = [
-      isModOn('banks') && K.widget({ icon: 'bank', label: 'Banks', value: fmt(bankTotal), act: "R.goto('banks')", sens: true }),
-      isModOn('investments') && K.widget({ icon: 'trending-up', label: 'Investments', value: fmt(invTotal), act: "R.goto('investments')", sens: true }),
-      isModOn('cash') && K.widget({ icon: 'banknote', label: 'Cash', value: fmt(cashTotal), act: "R.goto('cash')", sens: true, sub: cashBreakdown }),
-      isModOn('assets') && assetCount > 0 && K.widget({ icon: 'building', label: 'Property', value: fmt(assetTotal), act: "R.goto('assets')", sens: true }),
-    ].filter(Boolean);
-    const moneySection = moneyTiles.length
-      ? K.section({ title: 'Money', id: 'dash6-money', action: { label: 'All', act: "R.goto('finance-home')" } }, '<div class="ui-widgets">' + moneyTiles.join('') + '</div>')
-      : '';
-    const securitySection = K.section({ title: 'Security', id: 'dash6-security' }, K.list([
-      K.row({
-        icon: sealOk ? 'lock' : 'shield',
-        title: sealOk ? 'Vault secure' : 'Improve your security',
-        sub: entityTotal + ' records · encrypted on this device',
-        value: '<span class="num" style="color:' + healthColor + '">' + health + '%</span>',
-        act: "R.goto('security')",
-        aria: 'Security ' + health + '%, open security center',
-      }),
-      K.row({ icon: 'share', title: 'Backup', value: lastBackupLabel, act: "ActHelpers.gotoSettingsTab('backup')" }),
-    ]));
-    const vaultSection = K.section({ title: 'Your vault', id: 'dash6-vault' }, K.list(chambers.map((c) => K.row({
-      icon: c.icon,
-      title: c.label,
-      value: c.count != null ? String(c.count) : '',
-      act: "R.goto('" + c.page + "')",
-    }))));
-
-    b.innerHTML = `
-    ${ctxBar}
-    ${totalItems === 0 ? firstStepsBanner : ''}
-    <div class="dash-vault-layout">
-    <div class="dash-vault-main">
-    <div class="dash6">
-    ${totalItems === 0 ? '' : heroCard}
-    <div id="dashInstallSlot" class="dash-install-slot" aria-live="polite"></div>
-    ${totalItems === 0 ? '' : setupBanner}
-    ${totalItems === 0 ? '' : moneySection}
-    ${securitySection}
-    ${totalItems === 0 ? '' : vaultSection}
-    </div>
-
-    ${breakdownHtml}
-
-    ${nwHistHtml}
-
-    ${billsHtml}
-
-    ${familyWidget}
-
-
-    ${upcomingActions}
-
-
-    <!-- WALLET -->
-    ${isModOn('cards') && (S.cards||[]).length ? `
-    <div class="vc-ix-30">
-      <div class="vc-ix-88">
-        <div style="font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);display:flex;align-items:center;gap:6px"><span class="chip-ic">${_uiIcon('wallet', 14)}</span>Today's Wallet</div>
-        <button type="button" class="tap-link" data-act="Dash.editWallet()">${wCards.length ? 'Edit' : 'Set'} →</button>
-      </div>
-      ${wCards.length
-        ? `<div class="wallet-row" tabindex="0" aria-label="Cards carrying today">${wCards.map(c => this.miniCard(c, 80)).join('')}</div>`
-        : `<button type="button" data-act="Dash.editWallet()" style="width:100%;background:var(--glass);border:1px dashed var(--border2);border-radius:14px;padding:14px;cursor:pointer;touch-action:manipulation;text-align:left"><div class="vc-ix-12">Set today's wallet</div><div class="vc-ix-36">Pick which cards you're carrying</div></button>`}
-    </div>` : ''}
-
-    <!-- EXPIRY ALERTS -->
-    ${allExpiring.length ? `
-    <div class="vc-ix-30">
-      <div class="vc-ix-135"><span class="chip-ic">${_uiIcon('bell', 14)}</span>Expiring Soon</div>
-      ${allExpiring.slice(0,3).map(x => `
-        <div data-act="Dash.openExpiring('${x.type}','${U.actId(x.id||'')}')" style="background:${x.days<=30?'rgba(255,69,58,.08)':'rgba(255,152,0,.08)'};border:1px solid ${x.days<=30?'rgba(255,69,58,.3)':'rgba(255,152,0,.3)'};border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;cursor:pointer;touch-action:manipulation">
-          <div style="display:flex;align-items:center;gap:10px">
-            <span class="chip-ic vc-ix-21">${_uiIcon(x.type==='card'?'card':'file', 18)}</span>
-            <div>
-              <div class="vc-ix-12">${x.name||'Document'}</div>
-              <div style="font-size:0.6875rem;color:${x.days<=30?'var(--err)':'var(--warn)'}">Expires in ${x.days} days</div>
-            </div>
-          </div>
-          <div class="vc-ix-86">›</div>
-        </div>`).join('')}
-    </div>` : ''}
-
-    ${healthBlock}
-
-    <!-- BACKUP REMINDER -->
-    ${backupNeeded ? `
-    <div data-act="ExIm.export('vos')" style="margin:0 16px 16px;background:rgba(255,152,0,.1);border:1px solid rgba(255,152,0,.3);border-radius:14px;padding:14px 16px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:12px">
-      <span class="chip-ic vc-ix-21">${_uiIcon('share', 24)}</span>
-      <div class="vc-ix-5">
-        <div style="font-size:0.8125rem;font-weight:700;color:var(--warn)">${daysSinceBackup >= 999 ? 'Never backed up' : `Last backup: ${daysSinceBackup} days ago`}</div>
-        <div class="vc-ix-3">Tap to export encrypted backup — protect your data</div>
-      </div>
-      <div class="vc-ix-86">›</div>
-    </div>` : ''}
-
-    <!-- QUICK ACTIONS -->
-    <div class="vc-ix-30">
-      <div class="vc-ix-37">Quick Actions</div>
-      <div class="vc-ix-89">
-        ${[
-          {icon:'bank',label:'Add Bank',action:"Banks.openAdd()"},
-          {icon:'card',label:'Add Card',action:"Cards.openAdd()"},
-          {icon:'file',label:'Add Document',action:"R.goto('documents')"},
-          {icon:'banknote',label:'Add Cash',action:"Cash.openAdd()"},
-        ].map(a => `
-          <button type="button" data-act="${a.action}" style="background:var(--glass);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:10px;font-size:0.875rem;font-weight:600;color:var(--text);overflow:hidden">
-            <span class="chip-ic vc-ix-21">${_uiIcon(a.icon, 22)}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.label}</span>
-          </button>`).join('')}
-      </div>
-    </div>
-
-    <!-- SMART COLLECTIONS -->
-    ${(() => {
-      const cols = [
-        { label:'Expiring Soon', icon:'bell', count:allExpiring.length, action:"R.goto('alerts')", color:'rgba(255,152,0,.1)', border:'rgba(255,152,0,.3)' },
-        { label:'Archived', icon:'package', count:[...(S.banks||[]),...(S.cards||[])].filter(x=>x.archived).length, action:"R.goto('banks')", color:'rgba(0,213,255,.1)', border:'rgba(0,213,255,.3)' },
-        { label:'Loans Active', icon:'handshake', count:(S.loans||[]).filter(l=>l.status!=='Settled').length, action:"R.goto('loans')", color:'rgba(255,69,58,.1)', border:'rgba(255,69,58,.3)' },
-        { label:'Investments', icon:'trending-up', count:(S.investments||[]).length, action:"R.goto('investments')", color:'rgba(0,213,255,.1)', border:'rgba(0,213,255,.3)' },
-      ].filter(c => c.count > 0);
-      return cols.length ? `<div class="vc-ix-30"><div class="vc-ix-37">Smart Collections</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${cols.map(c=>`<div data-act="${c.action}" style="background:${c.color};border:1px solid ${c.border};border-radius:12px;padding:12px 14px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:10px"><span class="chip-ic">${_uiIcon(c.icon, 20)}</span><div><div class="vc-ix-137">${c.count}</div><div class="vc-ix-3">${c.label}</div></div></div>`).join('')}</div></div>` : '';
-    })()}
-
-    ${activityBlock}
-    </div>
-    ${inspectorHtml}
-    </div>
-  `;
-    if (typeof VC !== 'undefined' && VC.refreshShellIcons) VC.refreshShellIcons();
+    this._saveToday(CurrencyEngine.computeNetWorthPKR({ ctxFilter: (a) => a || [] }).nwPKR, S.user.currency || 'GBP');
+    Wallet.home(b);
+    Wallet.nav();
     if (typeof InstallPrompt !== 'undefined' && InstallPrompt.sync) InstallPrompt.sync();
+    Ledger.sync();
   },
-  donut(data,total){
-    const r=30,cx=42,cy=42;let angle=-Math.PI/2;let paths='';
-    data.forEach(d=>{const pct=d.v/total;const sw=pct*2*Math.PI;const x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle),x2=cx+r*Math.cos(angle+sw),y2=cy+r*Math.sin(angle+sw);const large=sw>Math.PI?1:0;paths+=`<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r},0,${large},1,${x2.toFixed(1)},${y2.toFixed(1)}Z" fill="${d.col}" opacity="0.85"/>`;angle+=sw;});
-    return paths;
+
+  /** Net-worth history: old entries move to the PKR base, and today's figure is added once a day. */
+  _saveToday(nwPKR, cur) {
+    try {
+      const home = (S.user.homeCurrency || (typeof COUNTRY_CUR !== 'undefined' && COUNTRY_CUR[S.user.country]) || 'PKR').toUpperCase();
+      let hist = S.user.nwHistory || [], changed = false;
+      if (hist.some((h) => h && !h.base)) {
+        hist = hist.map((h) => (!h || h.base === 'PKR' ? h : { v: CurrencyEngine.toBase(h.v || 0, cur || home), d: h.d, base: 'PKR' }));
+        changed = true;
+      }
+      const today = new Date().toISOString().split('T')[0], last = hist[hist.length - 1];
+      if (!last || last.d !== today) {
+        hist.push({ v: nwPKR, d: today, base: 'PKR' });
+        if (hist.length > 180) hist.splice(0, hist.length - 180);
+        changed = true;
+      } else if (last.base !== 'PKR') {
+        hist[hist.length - 1] = { v: nwPKR, d: today, base: 'PKR' };
+        changed = true;
+      }
+      if (changed) { S.user.nwHistory = hist; Store.save(); }
+    } catch (e) {}
   },
-  miniCard(c,h=80){
-    const bg=cardGradient(c);
-    const last4=c.last4||'????';
-    const bankName=c.issuer||((c.cardName||'').split(' ')[0]);
-    const logo=bankLogo(c.cardName||bankName,c.country);
-    const w=Math.round(h*1.586);
-    const pad=Math.round(h*0.1);
-    const br=Math.round(h*0.07);
-    const nsz=h>=100?'48':'32';
-    const netSvg={
-      'Visa':`<svg viewBox="0 0 100 32" width="${nsz}" height="${Math.round(parseInt(nsz)*.33)}"><text x="0" y="26" font-family="Arial" font-weight="900" font-size="32" fill="white" letter-spacing="-2">VISA</text></svg>`,
-      'Mastercard':`<div style="position:relative;width:${h>=100?'32':'22'}px;height:${h>=100?'20':'14'}px;flex-shrink:0"><div style="position:absolute;left:0;width:${h>=100?'18':'13'}px;height:${h>=100?'18':'13'}px;border-radius:50%;background:rgba(235,0,27,.9)"></div><div style="position:absolute;left:${h>=100?'11':'8'}px;width:${h>=100?'18':'13'}px;height:${h>=100?'18':'13'}px;border-radius:50%;background:rgba(255,95,0,.9)"></div></div>`,
-      'American Express':`<svg width="${nsz}" height="${Math.round(parseInt(nsz)*.33)}"><text y="${h>=100?'13':'9'}" font-family="Arial" font-weight="700" font-size="${h>=100?'11':'8'}" fill="white">AMEX</text></svg>`,
+
+  /** The balance statement: what you have, less what you owe, ruled off with the total. */
+  _statement(nw, cur, own) {
+    const line = (id, icon, label, pkr, sub, less) => {
+      const inner = `<span class="ui-widget__label">${VC.icon(icon, 18)}<span>${label}</span></span><span class="ui-widget__value sens">${less && pkr ? '−' : ''}${escHtml(U.fmtCur(pkr, cur))}</span>` + (sub ? `<span class="ui-footnote">${sub}</span>` : '');
+      return `<button type="button" class="ui-widget" data-act="R.goto('${id}')">${inner}</button>`;
     };
-    const imgSz=h>=100?'20px':'14px';
-    const f1=h>=100?'11px':'9px';
-    const f2=h>=100?'14px':'11px';
-    const f3=h>=100?'9px':'8px';
-    const mb1=h>=100?'6px':'4px';
-    const st=U.expSt(c.expiry);
-    return `<div class="wc-mini" data-act="Cards.openDetail('${U.actId(c.id)}')" style="background:${bg};min-width:${w}px;max-width:${w}px;height:${h}px;border-radius:${br}px;padding:${pad}px ${Math.round(pad*1.1)}px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14);flex-shrink:0;${st!=='ok'?'outline:2px solid var(--'+st+')':''}">
-  <div style="position:absolute;top:-30%;right:-15%;width:${Math.round(h*1.4)}px;height:${Math.round(h*1.4)}px;border-radius:50%;background:rgba(255,255,255,.05);pointer-events:none"></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1">
-    <div style="display:flex;align-items:center;gap:5px;font-size:${f1};font-weight:700;color:rgba(255,255,255,.9);white-space:nowrap;overflow:hidden;max-width:65%">${logo?`<img src="${(bankLogo(c.cardName||bankName,c.country).match(/src="([^"]+)"/)||[])[1]||''}" alt="" style="width:${imgSz};height:${imgSz};border-radius:3px;flex-shrink:0" data-act-error="ActHelpers.hideEl(this)">`:''}${bankName}</div>
-    <div style="font-size:${f3};font-weight:800;letter-spacing:.8px;color:rgba(255,255,255,.7);background:rgba(255,255,255,.15);padding:2px 6px;border-radius:99px;white-space:nowrap">${(c.cardType||'').toUpperCase()}</div>
-  </div>
-  <div style="font-size:${f2};font-weight:600;letter-spacing:2px;color:rgba(255,255,255,.95);font-family:monospace;position:relative;z-index:1;margin:${mb1} 0">${c.last4?'**** '+c.last4:'•••• ••••'}</div>
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;position:relative;z-index:1">
-    <div style="font-size:${f3};color:rgba(255,255,255,.7)">${c.expiry||''}</div>
-    ${netSvg[c.network]||`<div style="font-size:${f3};color:rgba(255,255,255,.6);font-weight:700">${c.network||''}</div>`}
-  </div>
-</div>`;
+    const cash = own(S.cash), byCur = {};
+    cash.forEach((c) => { const k = c.currency || 'PKR'; byCur[k] = (byCur[k] || 0) + (+c.amount || 0); });
+    const curs = Object.keys(byCur);
+    const n = (k, one, more) => { const c = own(S[k]).length; return c ? c + ' ' + (c === 1 ? one : more) : ''; };
+    const rows = [
+      isModOn('banks') && line('banks', 'bank', 'Banks', nw.bankPKR, n('banks', 'account', 'accounts')),
+      isModOn('investments') && line('investments', 'trending-up', 'Investments', nw.invPKR, n('investments', 'holding', 'holdings')),
+      isModOn('cash') && line('cash', 'banknote', 'Cash', nw.cashPKR, curs.length > 1 ? curs.map((c) => '<span class="sens">' + escHtml(c + ' ' + U.money(byCur[c], c).replace(/^[^\d−-]+/, '')) + '</span>').join(', ') : n('cash', 'place', 'places')),
+      isModOn('assets') && nw.asPKR > 0 && line('assets', 'building', 'Property', nw.asPKR, n('assets', 'item', 'items')),
+      nw.bondsPKR > 0 && line('bonds', 'ticket', 'Bonds', nw.bondsPKR, n('bonds', 'holding', 'holdings')),
+      nw.bcPKR > 0 && line('bc', 'refresh-cw', 'Savings circle (BC)', nw.bcPKR, 'Paid in, not yet received'),
+      nw.lentPKR > 0 && line('loans', 'handshake', 'Money lent', nw.lentPKR, 'Owed to you'),
+      nw.debtPKR > 0 && line('loans', 'undo', 'Less money owed', nw.debtPKR, 'You owe', true),
+    ].filter(Boolean);
+    if (!rows.length) return '';
+    return `<section class="lg-sec" aria-labelledby="dash6-money"><div class="lg-sec__h"><h2 id="dash6-money">Statement</h2></div>` +
+      `<div class="lg-statement">${rows.join('')}<div class="lg-statement__sum"><span>Net worth</span><span class="sens">${escHtml(U.fmtCur(nw.nwPKR, cur))}</span></div></div></section>`;
   },
+
   editWallet(){
-    Modal.open('Carrying Today',`<p class="vc-ix-66">Select which cards you have on you today</p><div style="display:flex;flex-direction:column;gap:7px">${S.cards.map(c=>`<label style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--glass);border-radius:var(--rsm);cursor:pointer"><input type="checkbox" ${S.wallet.includes(c.id)?'checked':''} data-act-change="ActHelpers.toggleWallet('${U.actId(c.id)}',this.checked)"><span class="chip-ic">${_uiIcon('card',16)}</span><div class="vc-ix-20"><div style="font-size:0.8125rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.cardName}</div><div class="vc-ix-3">${c.network||''} ${c.last4?'****'+c.last4:''}</div></div></label>`).join('')||'<div class="empty"><div class="empty-ic">'+_uiIcon('card',32)+'</div><h3>No cards yet</h3></div>'}`,`<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" data-act="Store.save();Modal.close();Dash.render()">Save</button>`);
+    Modal.open('Carrying Today',`<p class="vc-ix-66">Select which cards you have on you today</p><div style="display:flex;flex-direction:column;gap:7px">${S.cards.map(c=>`<label style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--glass);border-radius:var(--rsm);cursor:pointer"><input type="checkbox" ${S.wallet.includes(c.id)?'checked':''} data-act-change="ActHelpers.toggleWallet('${U.actId(c.id)}',this.checked)"><span class="chip-ic">${_uiIcon('card',16)}</span><div class="vc-ix-20"><div style="font-size:0.8125rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.cardName}</div><div class="vc-ix-3">${c.network||''} ${c.last4?'•••• '+c.last4:''}</div></div></label>`).join('')||'<div class="empty"><div class="empty-ic">'+_uiIcon('card',32)+'</div><h3>No cards yet</h3></div>'}`,`<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" data-act="Store.save();Modal.close();Dash.render()">Save</button>`);
   },
   editNW(){
     // Net worth is live-computed from banks/cash/investments/assets — open breakdown instead of a dead manual field
@@ -565,37 +138,22 @@ const Dash={
   },
   toggleCurrency(){
     Modal.open('Display Currency',`
-      <p class="vc-ix-67">Choose how amounts <strong>display</strong> on the dashboard. Your real balances stay the same — only the currency label changes (e.g. PKR 1,000,000 ≈ GBP 2,840).</p>
+      <p class="vc-ix-67">Choose how amounts <strong>display</strong> across the app. Your real balances stay the same — only the currency label changes (e.g. PKR 1,000,000 ≈ GBP 2,840).</p>
       <div class="fg"><label class="fl">Currency</label><select class="inp" id="dash-cur-pick">${U.currencies()}</select></div>`,
-      `<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" data-act="S.user.currency=document.getElementById('dash-cur-pick').value;Store.save();Modal.close();Dash.render();Toast.show('Currency updated','success')">Save</button>`);
+      `<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" data-act="S.user.currency=document.getElementById('dash-cur-pick').value;Store.save();Modal.close();R.goto(S.currentPage,true);Toast.show('Currency updated','success')">Save</button>`);
     setTimeout(()=>{const c=document.getElementById('dash-cur-pick');if(c)c.value=S.user.currency||'GBP';},50);
   },
   security(){let s=50;if(S.autoLock)s+=15;if(S.lockMins<=10)s+=10;if(S.clipSecs<=30)s+=10;if(S.banks.length)s+=5;if(S.cards.length)s+=5;if(S.decoyPin)s+=5;return Math.min(s,100);},
   showNWBreakdown(){
     const cur=S.user.currency||'PKR';
-    const toCur=(pkr,c)=>CurrencyEngine.fromBase(pkr,c||cur);
-    const fmtN=n=>cur==='PKR'?U.fmtPKR(n):U.fmt(n);
-    const fmt=v=>`${cur} ${fmtN(Math.round(toCur(v,cur)))}`;
-    const { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, lentPKR, debtPKR, nwPKR } = CurrencyEngine.computeNetWorthPKR();
-    const row=(icKey,label,val,col,prefix='')=>`<div class="vc-ix-138"><div class="vc-ix-139"><span class="chip-ic">${_uiIcon(icKey,16)}</span>${label}</div><div style="font-size:0.875rem;font-weight:700;color:${col}">${prefix}${fmt(val)}</div></div>`;
-    Modal.open('Net Worth Breakdown',`
-    <div style="padding:0 2px">
-      ${bankPKR>0?row('bank','Banks',bankPKR,'var(--accent)'):''}
-      ${row('trending-up','Investments',invPKR,'var(--accent)')}
-      ${row('building','Assets',asPKR,'var(--accent)')}
-      ${row('banknote','Cash',cashPKR,'var(--accent)')}
-      ${bcPKR>0?row('handshake','BC Receivables',bcPKR,'var(--accent)'):''}
-      ${bondsPKR>0?row('ticket','Bonds / Securities',bondsPKR,'var(--accent)'):''}
-      ${lentPKR>0?row('handshake','Money lent',lentPKR,'var(--accent)'):''}
-      <div class="vc-ix-138"><div class="vc-ix-139"><span class="chip-ic">${_uiIcon('arrow-right',16)}</span>Loans (owed)</div><div style="font-size:0.875rem;font-weight:700;color:var(--err)">− ${fmt(debtPKR)}</div></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0 6px"><div class="vc-ix-140">Net Worth</div><div style="font-size:1.25rem;font-weight:800;color:${nwPKR>=0?'var(--ok)':'var(--err)'}">${fmt(nwPKR)}</div></div>
-    </div>
-    <div style="margin-top:10px;padding:12px;background:var(--glass);border-radius:var(--r);border:1px solid var(--border)">
-      <div style="font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px">Exchange rates (1 unit in ${escHtml(cur)})</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:0.6875rem;color:var(--text2)">
-        ${[...new Set([...(typeof Currency!=='undefined'&&Currency.inUse?Currency.inUse():[]),'USD','EUR','GBP','AED','SAR','INR','PKR','CAD','AUD'])].filter(c=>c!==cur).slice(0,9).map(c=>{const v=typeof RatesEngine!=='undefined'?RatesEngine.convert(1,c,cur):0;return v>0?`<div style="display:flex;justify-content:space-between;padding:3px 0"><span>${escHtml(c)}</span><span style="font-weight:600">${v<0.01?v.toPrecision(2):U.fmt(+v.toFixed(v<10?3:2))}</span></div>`:'';}).join('')}
-      </div>
-    </div>`,
+    const p=CurrencyEngine.computeNetWorthPKR();
+    const rows=[['Banks',p.bankPKR],['Investments',p.invPKR],['Property',p.asPKR],['Cash',p.cashPKR],['Savings circle (BC)',p.bcPKR],['Bonds',p.bondsPKR],['Money lent',p.lentPKR],['Less money owed',-p.debtPKR]].filter(r=>r[1]);
+    const rates=[...new Set([...(typeof Currency!=='undefined'&&Currency.inUse?Currency.inUse():[]),'USD','EUR','GBP','AED','SAR','INR','PKR','CAD','AUD'])].filter(c=>c!==cur).slice(0,9)
+      .map(c=>[c,typeof RatesEngine!=='undefined'?RatesEngine.convert(1,c,cur):0]).filter(r=>r[1]>0);
+    Modal.open('Net worth',`
+      <dl class="lg-defs">${rows.map(([l,v])=>`<div><dt>${l}</dt><dd class="sens">${U.fmtCur(v,cur)}</dd></div>`).join('')}</dl>
+      <div class="lg-statement__sum"><span>Net worth</span><span class="sens">${U.fmtCur(p.nwPKR,cur)}</span></div>
+      ${Ledger.section('One unit in '+escHtml(cur),`<dl class="lg-defs">${rates.map(([c,v])=>`<div><dt>${escHtml(c)}</dt><dd>${v<0.01?v.toPrecision(2):U.fmt(+v.toFixed(v<10?3:2))}</dd></div>`).join('')}</dl>`)}`,
     `<button type="button" class="btn btn-p btn-full" data-act="Modal.close()">Close</button>`);
   },
   toggleMore(e) {
@@ -650,10 +208,10 @@ const Settings={
   editCountries(){ ContextSwitcher.openManager(); },
   editProfile(){
     Modal.open('Edit Profile',`
-    <div class="fr"><div class="fg"><label class="fl">Your Name</label><input class="inp" id="pp-name" value="${S.user.name||''}"></div><div class="fg"><label class="fl">Avatar Emoji</label><input class="inp" id="pp-avatar" value="${S.user.avatar||'💼'}" style="font-size:1.375rem;text-align:center"></div></div>
+    <div class="fr"><div class="fg"><label class="fl">Your Name</label><input class="inp" id="pp-name" value="${S.user.name||''}"></div></div>
     <div class="fr"><div class="fg"><label class="fl">Email</label><input class="inp" id="pp-email" type="email" value="${S.user.email||''}" placeholder="your@email.com"></div><div class="fg"><label class="fl">Phone</label><input class="inp" id="pp-phone" value="${S.user.phone||''}" placeholder="+44 7700..."></div></div>
     <div class="fr"><div class="fg"><label class="fl">Date of Birth</label><input class="inp" id="pp-dob" type="date" value="${S.user.dob||''}"></div><div class="fg"><label class="fl">Home Country</label><select class="inp" id="pp-country">${U.countries()}</select></div></div>
-    <div class="fr"><div class="fg"><label class="fl">Default Currency</label><select class="inp" id="pp-cur">${U.currencies()}</select></div><div class="fg"><label class="fl">&nbsp;</label><button type="button" class="btn btn-g btn-full" data-act="Settings.editCountries()">Manage all countries →</button></div></div>
+    <div class="fr"><div class="fg"><label class="fl">Default Currency</label><select class="inp" id="pp-cur">${U.currencies()}</select></div><div class="fg"><label class="fl">&nbsp;</label><button type="button" class="btn btn-g btn-full" data-act="Settings.editCountries()">Manage all countries</button></div></div>
     <div class="fg"><label class="fl">Home Address</label><textarea class="inp" id="pp-home" rows="2">${S.user.homeAddr||''}</textarea></div>
     <div class="fg"><label class="fl">Work / Office Address</label><textarea class="inp" id="pp-work" rows="2">${S.user.workAddr||''}</textarea></div>`,
     `<button type="button" class="btn btn-g" data-act="Modal.close()">Cancel</button><button type="button" class="btn btn-p" data-act="Settings.saveProfile()">Save</button>`);
@@ -664,7 +222,7 @@ const Settings={
   },
   saveProfile(){
     const g=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
-    S.user.name=g('pp-name')||S.user.name;S.user.avatar=g('pp-avatar')||S.user.avatar;
+    S.user.name=g('pp-name')||S.user.name;
     S.user.email=g('pp-email');S.user.phone=g('pp-phone');S.user.dob=g('pp-dob');
     const newCountry=document.getElementById('pp-country')?.value||S.user.country;
     if(newCountry&&newCountry!==S.user.country&&typeof countryCurrency==='function')S.user.currency=countryCurrency(newCountry)||S.user.currency;
@@ -1039,7 +597,7 @@ const ExIm={
       row('Loans Owed','− '+fmtDisplay(debtPKR))
     )+
     ((S.banks||[]).length?section('Bank Accounts',table(['Bank','Type','Balance'],(S.banks||[]).map(b=>[b.bankName||'Bank',b.accountType||'',b.currency+' '+(Math.round(b.balance||0)).toLocaleString()]))):'')+
-    ((S.cards||[]).length?section('Cards',table(['Card','Last 4','Expiry','Limit'],(S.cards||[]).map(c=>{const lim=c.limit||c.creditLimit;return [c.cardName||'Card',c.last4?'****'+c.last4:'—',c.expiry||'—',lim?(c.currency+' '+Math.round(lim).toLocaleString()):'—'];}))):'')+
+    ((S.cards||[]).length?section('Cards',table(['Card','Last 4','Expiry','Limit'],(S.cards||[]).map(c=>{const lim=c.limit||c.creditLimit;return [c.cardName||'Card',c.last4?'•••• '+c.last4:'—',c.expiry||'—',lim?(c.currency+' '+Math.round(lim).toLocaleString()):'—'];}))):'')+
     ((S.loans||[]).filter(l=>l.status!=='Settled').length?section('Loans',
       row('Total Lent Out',fmtDisplay(lentTotal))+
       row('Total Owed',fmtDisplay(borrowedTotal))+
@@ -1052,7 +610,7 @@ const ExIm={
       table(['Investment','Type','Invested','Current'],(S.investments||[]).map(i=>[i.investmentName||'—',i.type||'—',i.currency+' '+Math.round(i.amountInvested||0).toLocaleString(),i.currency+' '+Math.round(i.currentValue||0).toLocaleString()]))
     ):'')+
     (gold.length?section('Precious Metals',table(['Name','Metal','Weight','Est. Value'],gold.map(g=>{const metal=(g.metal||g.metalType||'gold').toLowerCase();const val=Math.round((typeof RatesEngine!=='undefined'?RatesEngine.metalValue(g,cur):0)||0);return [g.name||g.label||metal||'—',metal,(g.weight||0)+' '+(g.unit||g.weightUnit||'g'),val?cur+' '+val.toLocaleString():'—'];}))):'')+
-    ((S.bc||[]).length?section('Committees (BC)',table(['Name','Type','Contribution','Pot','Status'],(S.bc||[]).map(b=>{const pot=(b.members||1)*(b.contribution||0);const myTurnDone=b.myTurnRound&&(b.currentRound||1)>=b.myTurnRound;return [b.name||'BC',b.type||'ballot',b.currency+' '+Math.round(b.contribution||0).toLocaleString()+'/round',b.currency+' '+pot.toLocaleString(),myTurnDone?'Received':'Round '+(b.currentRound||1)+' of '+(b.totalRounds||b.members||'?')];}))):'')+
+    ((S.bc||[]).length?section('Savings circles (BC)',table(['Name','Type','Contribution','Pot','Status'],(S.bc||[]).map(b=>{const pot=(b.members||1)*(b.contribution||0);const myTurnDone=b.myTurnRound&&(b.currentRound||1)>=b.myTurnRound;return [b.name||'BC',b.type||'ballot',b.currency+' '+Math.round(b.contribution||0).toLocaleString()+'/round',b.currency+' '+pot.toLocaleString(),myTurnDone?'Received':'Round '+(b.currentRound||1)+' of '+(b.totalRounds||b.members||'?')];}))):'')+
     ((S.bonds||[]).length?section('Prize Bonds & Securities',table(['Name','Type','Quantity','Face Value'],(S.bonds||[]).map(b=>[b.name||'Bond',b.typeId||'—',String(b.quantity||1),b.currency+' '+Math.round((b.quantity||1)*(b.faceValue||0)).toLocaleString()]))):'')+
     (expiringDocs.length?section('Documents Expiring (next 90 days)',table(['Document','Holder','Expires'],expiringDocs.map(d=>[d.docType||'Document',d.holderName||'—',d.expiryDate?new Date(d.expiryDate).toLocaleDateString('en-GB'):'—']))):'')+
     '<div class="footer">Generated by VaultCap · Private & Encrypted · All data is stored locally on your device<br>'+dateStr+'</div>'+
@@ -1117,8 +675,8 @@ const QRSync = {
         <div id="qrChunkLabel" style="font-size:0.75rem;font-weight:700;color:var(--accent);margin-bottom:8px">${total>1?'QR 1 of '+total+' — show this to the other device, then tap Next':'Ready to scan'}</div>
         <div id="qrContainer" style="display:inline-block;background:${VCBrand.h_fff};padding:10px;border-radius:12px;margin-bottom:12px"></div>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px">
-          ${total>1?'<button type="button" class="btn btn-s btn-sm vc-ix-17" id="qrPrevBtn" data-act="QRSync._showChunk(-1)">← Prev</button>':''}
-          ${total>1?'<button type="button" class="btn btn-p btn-sm" id="qrNextBtn" data-act="QRSync._showChunk(1)">Next →</button>':''}
+          ${total>1?'<button type="button" class="btn btn-s btn-sm vc-ix-17" id="qrPrevBtn" data-act="QRSync._showChunk(-1)">Prev</button>':''}
+          ${total>1?'<button type="button" class="btn btn-p btn-sm" id="qrNextBtn" data-act="QRSync._showChunk(1)">Next</button>':''}
         </div>
         <p class="vc-ix-92">AES-256-GCM encrypted. Code never sent over network. One-time — expires when dialog closes.</p>
       </div>
@@ -1913,37 +1471,32 @@ const BackupCenter={
     const history=JSON.parse(localStorage.getItem('vos_backup_history')||'[]');
     b.innerHTML=`
     <!-- STATUS HERO -->
-    <div class="hero" style="text-align:center;margin-bottom:14px">
-      <div style="margin-bottom:10px;display:flex;justify-content:center">${_uiIcon(backupOk?'target':'bell', 44)}</div>
-      <div style="font-size:1.125rem;font-weight:700;margin-bottom:4px">${backupOk?'Vault Protected':'Backup Recommended'}</div>
-      <div class="vc-ix-10">${backupStatus}</div>
-      ${!backupOk?'<div style="font-size:0.75rem;color:var(--err);margin-top:6px">Your vault data exists only on this device</div>':''}
-    </div>
+    <div class="lg-total"><p class="lg-total__n lg-total__n--word">${!lastBackup?'Never backed up':backupAge===0?'Today':Ledger.many(backupAge,'day')+' ago'}</p><p class="lg-total__d">${!lastBackup?'Your vault exists only on this device.':'Last backup, '+Ledger.day(lastBackup)+'.'} ${backupOk?'':'<span style="color:var(--err)">A new backup is recommended.</span>'}</p></div>
     <!-- BACKUP OPTIONS -->
     <div class="set-sec"><div class="set-title">Create Backup</div><div class="set-card">
       <div class="si vc-ix-6" data-act="BackupCenter.exportVOS()">
         <div class="vc-ix-70">
           <div style="width:40px;height:40px;border-radius:10px;background:var(--glow);display:flex;align-items:center;justify-content:center">${_uiIcon('vault', 20)}</div>
           <div class="sil"><div class="name">Encrypted Vault (.vos)</div><div class="desc">AES-256-GCM encrypted — recommended</div></div>
-        </div><span class="si-action vc-ix-22">Export →</span>
+        </div><span class="si-action vc-ix-22">Export</span>
       </div>
       <div class="si vc-ix-6" data-act="ExIm.export('json')">
         <div class="vc-ix-70">
           <div class="vc-ix-71">${_uiIcon('file', 20)}</div>
           <div class="sil"><div class="name">Plain JSON</div><div class="desc">Human-readable — keep secure!</div></div>
-        </div><span class="si-action vc-ix-1">Export →</span>
+        </div><span class="si-action vc-ix-1">Export</span>
       </div>
       <div class="si vc-ix-6" data-act="ExIm.export('csv')">
         <div class="vc-ix-70">
           <div class="vc-ix-71">${_uiIcon('chart', 20)}</div>
           <div class="sil"><div class="name">CSV Spreadsheet</div><div class="desc">For reference — no passwords exported</div></div>
-        </div><span class="si-action vc-ix-1">Export →</span>
+        </div><span class="si-action vc-ix-1">Export</span>
       </div>
       <div class="si vc-ix-6" data-act="ExIm.share()">
         <div class="vc-ix-70">
           <div class="vc-ix-71">${_uiIcon('share', 20)}</div>
           <div class="sil"><div class="name">Share via AirDrop / Files</div><div class="desc">iOS share sheet — sends encrypted .vos</div></div>
-        </div><span class="si-action vc-ix-1">Share →</span>
+        </div><span class="si-action vc-ix-1">Share</span>
       </div>
     </div></div>
     <!-- RESTORE -->
@@ -1952,7 +1505,7 @@ const BackupCenter={
         <div class="vc-ix-72">
           <div class="vc-ix-71">${_uiIcon('download', 20)}</div>
           <div class="sil"><div class="name">Import / Restore Backup</div><div class="desc">Merge .vos, .json, or CSV into vault</div></div>
-        </div><span class="si-action vc-ix-22">Import →</span>
+        </div><span class="si-action vc-ix-22">Import</span>
       </div>
     </div></div>
     <!-- BACKUP TIPS -->
@@ -2004,9 +1557,9 @@ const RecoveryCenter={
     </div>
     <!-- RECOVERY OPTIONS -->
     <div class="set-sec"><div class="set-title">Recovery Methods</div><div class="set-card">
-      <div class="si vc-ix-6" data-act="VaultSafety.restore()"><div class="sil"><div class="name">Restore previous save</div><div class="desc">Roll back to the copy made before your last change</div></div><button type="button" class="btn btn-g btn-sm">Restore →</button></div>
-      <div class="si vc-ix-6" data-act="Settings.useMasterKey()"><div class="sil"><div class="name">Use Master Key</div><div class="desc">Enter master key to reset your PIN</div></div><button type="button" class="btn btn-g btn-sm">Enter Key →</button></div>
-      <div class="si vc-ix-6" data-act="document.getElementById('importF-global').click()"><div class="sil"><div class="name">Restore from Backup</div><div class="desc">Import .vos vault to recover data</div></div><button type="button" class="btn btn-g btn-sm">Import →</button></div>
+      <div class="si vc-ix-6" data-act="VaultSafety.restore()"><div class="sil"><div class="name">Restore previous save</div><div class="desc">Roll back to the copy made before your last change</div></div><button type="button" class="btn btn-g btn-sm">Restore</button></div>
+      <div class="si vc-ix-6" data-act="Settings.useMasterKey()"><div class="sil"><div class="name">Use Master Key</div><div class="desc">Enter master key to reset your PIN</div></div><button type="button" class="btn btn-g btn-sm">Enter Key</button></div>
+      <div class="si vc-ix-6" data-act="document.getElementById('importF-global').click()"><div class="sil"><div class="name">Restore from Backup</div><div class="desc">Import .vos vault to recover data</div></div><button type="button" class="btn btn-g btn-sm">Import</button></div>
       <div class="si vc-ix-6" data-act="Settings.resetVault()"><div class="sil"><div class="name">Reset Vault</div><div class="desc">Delete all data — cannot be undone</div></div><button type="button" class="btn btn-d btn-sm">Reset</button></div>
     </div></div>
     <!-- SECURITY CHECKLIST -->
@@ -2158,29 +1711,29 @@ const SettingsNav = {
     <div class="set-card" style="margin-bottom:12px;padding:16px;border-color:var(--accent)">
       <div style="font-size:0.8125rem;font-weight:700;margin-bottom:6px">Complete your profile</div>
       <div style="font-size:0.75rem;color:var(--text2);margin-bottom:10px;line-height:1.45">Set countries and display currency so imports and scores match your regions.</div>
-      <button type="button" class="btn btn-p btn-sm" data-act="Settings.editCountries()">Set countries →</button>
+      <button type="button" class="btn btn-p btn-sm" data-act="Settings.editCountries()">Set countries</button>
     </div>` : '';
     const lastBackup = S.user.lastBackup ? Activity.ago(S.user.lastBackup) : 'Never';
     const sessionCount = S.activity.filter(a => a.a && a.a.includes('unlocked')).length;
     return `${setupNudge}${typeof Onboarding !== 'undefined' && !S.user.onboardingComplete ? Onboarding.showSettingsCard() : ''}
     <div class="set-sec"><div class="set-title">Identity</div><div class="set-card">
       <div class="si vc-ix-6" data-act="Settings.editProfile()">
-        <div class="vc-ix-72"><div style="width:44px;height:44px;border-radius:50%;background:var(--glass2);display:flex;align-items:center;justify-content:center;font-size:1.375rem">${S.user.avatar||'💼'}</div><div><div class="name">${S.user.name||'User'}</div><div class="desc">${S.user.email||'Tap to edit profile'} ${S.user.phone?'· '+S.user.phone:''}</div></div></div><span class="vc-ix-4">›</span>
+        <div class="vc-ix-72">${Ledger.mono(S.user.name||'User',44)}<div><div class="name">${S.user.name||'User'}</div><div class="desc">${S.user.email||'Tap to edit profile'} ${S.user.phone?'· '+S.user.phone:''}</div></div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span>
       </div>
       <div class="si vc-ix-6" data-act="Settings.editCountries()">
-        <div class="sil"><div class="name">Countries & Regions</div><div class="desc">${S.user.country ? U.flag(S.user.country)+' '+U.cname(S.user.country) : 'Not set'}${(S.user.secondaryCountries||[]).length ? ' · +'+(S.user.secondaryCountries||[]).length+' more' : ''}</div></div><span class="vc-ix-4">›</span>
+        <div class="sil"><div class="name">Countries & Regions</div><div class="desc">${S.user.country ? U.cname(S.user.country) : 'Not set'}${(S.user.secondaryCountries||[]).length ? ' · +'+(S.user.secondaryCountries||[]).length+' more' : ''}</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span>
       </div>
       <div class="si vc-ix-6" data-act="Dash.toggleCurrency()">
-        <div class="sil"><div class="name">Display Currency</div><div class="desc">${S.user.currency||'GBP'} — tap to change</div></div><span class="vc-ix-4">›</span>
+        <div class="sil"><div class="name">Display Currency</div><div class="desc">${S.user.currency||'GBP'} — tap to change</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span>
       </div>
       <div class="si vc-ix-6" id="set-altcal" data-act="WorldCal.openSettings()">
-        <div class="sil"><div class="name">Second calendar</div><div class="desc">${typeof WorldCal!=='undefined'?escHtml(WorldCal.label()):'None'} — shown beside dates</div></div><span class="vc-ix-4">›</span>
+        <div class="sil"><div class="name">Second calendar</div><div class="desc">${typeof WorldCal!=='undefined'?escHtml(WorldCal.label()):'None'} — shown beside dates</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span>
       </div>
       <div class="si vc-ix-6" data-act="Settings.editProfile()">
-        <div class="sil"><div class="name">Home Address</div><div class="desc">${S.user.homeAddr||'Not set'}</div></div><span class="vc-ix-4">›</span>
+        <div class="sil"><div class="name">Home Address</div><div class="desc">${S.user.homeAddr||'Not set'}</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span>
       </div>
       <div class="si vc-ix-6" data-act="Settings.editProfile()">
-        <div class="sil"><div class="name">Work Address</div><div class="desc">${S.user.workAddr||'Not set'}</div></div><span class="vc-ix-4">›</span>
+        <div class="sil"><div class="name">Work Address</div><div class="desc">${S.user.workAddr||'Not set'}</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span>
       </div>
     </div></div>
     <div class="set-sec"><div class="set-title">Unlock &amp; encryption</div><div class="set-card">
@@ -2208,7 +1761,7 @@ const SettingsNav = {
       ].map(({label,val,ok})=>`<div class="si"><div class="name">${label}</div><div style="font-size:0.75rem;color:${ok?'var(--ok)':'var(--warn)'};text-align:right;flex:1">${val}</div></div>`).join('')}
     </div></div>
     <div class="set-sec vc-ix-23"><div class="set-title">Score dashboard</div><div class="set-card">
-      <div class="si vc-ix-6" data-act="R.goto('security')"><div class="sil"><div class="name">Open Security Score</div><div class="desc">Cards, email 2FA, backup age — full checklist</div></div><span class="vc-ix-4">›</span></div>
+      <div class="si vc-ix-6" data-act="R.goto('security')"><div class="sil"><div class="name">Open Security Score</div><div class="desc">Cards, email 2FA, backup age — full checklist</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span></div>
     </div></div>`;
   },
 
@@ -2248,14 +1801,8 @@ const SettingsNav = {
       </div>
     </div></div>
     <div class="set-sec vc-ix-23"><div class="set-title">Live preview</div><div class="set-card">
-      <div class="vc-ix-157">
-        <div class="vc-ix-7">
-          <div style="font-size:0.6875rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Sample card</div>
-          <div style="font-size:0.9375rem;font-weight:700;color:var(--text);margin-bottom:4px">Net worth snapshot</div>
-          <div style="font-size:1.375rem;font-weight:800;color:var(--accent);letter-spacing:-0.5px">£ 1,248,500</div>
-          <div style="font-size:0.75rem;color:var(--text2);margin-top:6px">Primary text · secondary labels · borders follow your theme</div>
-        </div>
-      </div>
+      <div class="lg-row"><span class="lg-row__b"><b>Current account</b><small>Secondary text</small></span><span class="lg-row__v"><span>£8,450.00</span></span></div>
+      <div class="lg-row"><span class="lg-row__b"><b>Prize bond</b><small>5 at PKR 7,500</small></span><span class="lg-row__v"><span>PKR 37,500</span><small>≈ £106.09</small></span></div>
     </div></div>`;
   },
 
@@ -2269,9 +1816,9 @@ const SettingsNav = {
 
   _notifications() {
     return `<div class="set-sec"><div class="set-title">Reminders &amp; alerts</div><div class="set-card">
-      <div class="si vc-ix-6" data-act="R.goto('reminders')"><div class="sil"><div class="name">Reminders</div><div class="desc">Expiries, MOT, loans, BC turns — unified timeline</div></div><span class="vc-ix-4">›</span></div>
-      <div class="si vc-ix-6" data-act="R.goto('alerts')"><div class="sil"><div class="name">Alerts</div><div class="desc">Cards, warranties, 2FA gaps needing action</div></div><span class="vc-ix-4">›</span></div>
-      <div class="si vc-ix-6" data-act="R.goto('timeline')"><div class="sil"><div class="name">Timeline</div><div class="desc">Chronological upcoming dates</div></div><span class="vc-ix-4">›</span></div>
+      <div class="si vc-ix-6" data-act="R.goto('reminders')"><div class="sil"><div class="name">Reminders</div><div class="desc">Expiries, MOT, loans, BC turns — unified timeline</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span></div>
+      <div class="si vc-ix-6" data-act="R.goto('alerts')"><div class="sil"><div class="name">Alerts</div><div class="desc">Cards, warranties, 2FA gaps needing action</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span></div>
+      <div class="si vc-ix-6" data-act="R.goto('timeline')"><div class="sil"><div class="name">Timeline</div><div class="desc">Chronological upcoming dates</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span></div>
     </div></div>
     <div class="set-sec vc-ix-23"><div class="set-title">How alerts work</div><div class="set-card">
       <div class="si"><div class="sil"><div class="name" style="font-size:0.75rem;color:var(--text2);line-height:1.55;font-weight:400">VaultCap checks dates on-device when you unlock. No push servers. Keep expiry fields filled so reminders stay useful.</div></div></div>
@@ -2308,8 +1855,8 @@ const SettingsNav = {
       </div>
     </div></div>
     <div class="set-sec"><div class="set-title">Import</div><div class="set-card">
-      <div class="si vc-ix-6" data-act="R.goto('import')"><div class="vc-ix-72"><span class="chip-ic">${_uiIcon('download',28)}</span><div class="sil"><div class="name">Smart Import</div><div class="desc">Paste text, drop files, or scan — offline Smart Parser</div></div></div><span class="vc-ix-159">→</span></div>
-      <div class="si vc-ix-6" data-act="ExcelImport.open()"><div class="vc-ix-72"><span class="chip-ic">${_uiIcon('chart',28)}</span><div class="sil"><div class="name">Import Excel / Spreadsheet</div><div class="desc">Upload .xlsx or .xls</div></div></div><span class="vc-ix-159">→</span></div>
+      <div class="si vc-ix-6" data-act="R.goto('import')"><div class="vc-ix-72"><span class="chip-ic">${_uiIcon('download',28)}</span><div class="sil"><div class="name">Smart Import</div><div class="desc">Paste text, drop files, or scan — offline Smart Parser</div></div></div><span class="vc-ix-159"><i class="lg-chev" aria-hidden="true"></i></span></div>
+      <div class="si vc-ix-6" data-act="ExcelImport.open()"><div class="vc-ix-72"><span class="chip-ic">${_uiIcon('chart',28)}</span><div class="sil"><div class="name">Import Excel / Spreadsheet</div><div class="desc">Upload .xlsx or .xls</div></div></div><span class="vc-ix-159"><i class="lg-chev" aria-hidden="true"></i></span></div>
     </div></div>
     <div class="set-sec"><div class="set-title">Plaintext export</div><div class="set-card">
       <div style="padding:12px 14px;font-size:0.75rem;color:var(--text2);line-height:1.55;margin-bottom:4px">Readable JSON/CSV leave your device <strong>unencrypted</strong>. Prefer .vos for backups. Confirm before sharing.</div>
@@ -2365,8 +1912,8 @@ const SettingsNav = {
       </div>
     </div></div>
     <div class="set-sec vc-ix-23"><div class="set-title">Legal</div><div class="set-card">
-      <div class="si vc-ix-6" data-act="ActHelpers.openPrivacy()"><div class="sil"><div class="name">Privacy Policy</div><div class="desc">What stays on-device · optional network</div></div><span class="vc-ix-4">›</span></div>
-      <div class="si vc-ix-6" data-act="ActHelpers.openLicense()"><div class="sil"><div class="name">License</div><div class="desc">Source-available terms</div></div><span class="vc-ix-4">›</span></div>
+      <div class="si vc-ix-6" data-act="ActHelpers.openPrivacy()"><div class="sil"><div class="name">Privacy Policy</div><div class="desc">What stays on-device · optional network</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span></div>
+      <div class="si vc-ix-6" data-act="ActHelpers.openLicense()"><div class="sil"><div class="name">License</div><div class="desc">Source-available terms</div></div><span class="vc-ix-4"><i class="lg-chev" aria-hidden="true"></i></span></div>
     </div></div>`;
   },
 
@@ -2389,37 +1936,20 @@ const VaultHealthCenter = {
     const ring = this._ring(healthScore);
     el.innerHTML = `
     <div class="vc-ix-163">
-      <div style="background:var(--glass);border:1px solid var(--border);border-radius:20px;padding:20px;text-align:center">
-        <div style="font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:12px">Vault Backup Health</div>
-        <div style="position:relative;width:100px;height:100px;margin:0 auto 12px">
-          <svg viewBox="0 0 100 100" style="width:100px;height:100px;transform:rotate(-90deg)">
-            <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" stroke-width="8"/>
-            <circle cx="50" cy="50" r="42" fill="none" stroke="${ring.color}" stroke-width="8"
-              stroke-dasharray="${ring.dash} 264" stroke-linecap="round"/>
-          </svg>
-          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
-            <div style="font-size:1.5rem;font-weight:900;color:var(--text)">${healthScore}</div>
-            <div style="font-size:0.6875rem;color:var(--text3)">/ 100</div>
-          </div>
-        </div>
-        <div style="font-size:0.875rem;font-weight:700;color:${ring.color}">${ring.label}</div>
-        <div class="vc-ix-73">${daysSince >= 999 ? 'You have never backed up your vault' : daysSince === 0 ? 'Backed up today — excellent' : `Last backup: ${daysSince} day${daysSince>1?'s':''} ago`}</div>
-        ${fp ? `<div style="margin-top:8px;font-size:0.6875rem;color:var(--text3)">Fingerprint: <code style="background:var(--glass2);padding:2px 6px;border-radius:4px;color:var(--accent)">${fp}</code></div>` : ''}
+      <div class="lg-total"><p class="lg-total__n">${healthScore}<small> of 100</small></p>
+        <p class="lg-total__d"><span style="color:${ring.color}">${ring.label}</span>. ${daysSince >= 999 ? 'You have never backed up your vault.' : daysSince === 0 ? 'Backed up today.' : `Last backup ${Ledger.many(daysSince, 'day')} ago.`}</p>
+        ${fp ? `<p class="lg-total__d">Fingerprint <code>${fp}</code></p>` : ''}
       </div>
-      <div class="vc-ix-89">
-        <button type="button" data-act="ExIm.export('vault')" class="btn btn-p vc-ix-164">
-          <span class="chip-ic">${VC.icon('share',24)}</span>
-          <span class="vc-ix-165">Export Backup</span>
-          <span class="vc-ix-166">Encrypted .vos file</span>
+      <div class="lg-acts">
+        <button type="button" data-act="ExIm.export('vault')" class="btn btn-p">
+          Export backup
         </button>
-        <button type="button" data-act="document.getElementById('importF-global').click()" class="btn btn-g vc-ix-164">
-          <span class="chip-ic">${VC.icon('download',24)}</span>
-          <span class="vc-ix-165">Restore Backup</span>
-          <span class="vc-ix-166">Import .vos file</span>
+        <button type="button" data-act="document.getElementById('importF-global').click()" class="btn btn-g">
+          Restore backup
         </button>
       </div>
       <details class="vc-ix-7">
-        <summary class="vc-ix-74">What is a .vos backup file? <span class="vc-ix-4">▾</span></summary>
+        <summary class="vc-ix-74">What is a .vos backup file? <span class="vc-ix-4"><i class="lg-chev lg-chev--d" aria-hidden="true"></i></span></summary>
         <div class="vc-ix-75">
           A <strong>.vos file</strong> is your entire vault — encrypted and compressed into a single file.<br><br>
           • It contains all your banks, cards, documents, and identity data<br>
@@ -2430,7 +1960,7 @@ const VaultHealthCenter = {
         </div>
       </details>
       <details class="vc-ix-7">
-        <summary class="vc-ix-74">What if I lose my phone? <span class="vc-ix-4">▾</span></summary>
+        <summary class="vc-ix-74">What if I lose my phone? <span class="vc-ix-4"><i class="lg-chev lg-chev--d" aria-hidden="true"></i></span></summary>
         <div class="vc-ix-75">
           <strong>Step 1:</strong> ${isNativeApp()?'Install VaultCap on your new iPhone or iPad':'Get a new phone or open any browser'}<br>
           <strong>Step 2:</strong> ${isNativeApp()?'Create a PIN, then open Settings → Privacy':'Visit <strong>shamikhahmed.github.io/VaultCap</strong>'}<br>
@@ -2441,7 +1971,7 @@ const VaultHealthCenter = {
         </div>
       </details>
       <details class="vc-ix-7">
-        <summary class="vc-ix-74">How does encryption work? <span class="vc-ix-4">▾</span></summary>
+        <summary class="vc-ix-74">How does encryption work? <span class="vc-ix-4"><i class="lg-chev lg-chev--d" aria-hidden="true"></i></span></summary>
         <div class="vc-ix-75">
           • Your PIN never leaves your device — it is used locally as an encryption key<br>
           • Encryption algorithm: <strong>AES-256-GCM</strong> — the same standard used by banks and governments<br>
@@ -2552,7 +2082,7 @@ const HelpCenter = {
         <div class="vc-ix-14">
           ${this._card('users', 'What is the Family Vault?', 'The Family Vault lets you manage finances for your entire family in one place. Add family members — spouse, children, parents — and each gets their own banks, cards, cash, investments, and documents.')}
           ${this._card('star', 'Head of Family', 'The first member added becomes the Head of Family. This is usually you. The head\'s details are shown prominently at the top of the family page.')}
-          ${this._card('plus', 'Adding a family member', 'Tap Family → + Add Member. Enter their name, relationship, and avatar. Then tap their card to add their banks, cards, documents, and more.')}
+          ${this._card('plus', 'Adding a family member', 'Tap Family → + Add Member. Enter their name and relationship. Then tap their card to add their banks, cards, documents, and more.')}
           ${this._card('card', 'Family member cards', 'Each family member can have their own cards and bank accounts stored separately. This keeps your data organised by person, not just by account type.')}
           ${this._card('pencil', 'Notes per member', 'Each family member has a Notes tab where you can store free-form information — medical conditions, important contacts, or any other private notes.')}
         </div>`,
@@ -2570,7 +2100,7 @@ const HelpCenter = {
           ${this._card('vault', 'How your PIN works', 'Your PIN is never stored anywhere — not on your device, not on any server. It is used as a key to encrypt and decrypt your data. Only you know it. If you forget it, your data cannot be recovered without a backup.')}
           ${this._card('lock', 'Encryption standard', 'VaultCap uses AES-256-GCM encryption — the same standard used by banks, governments, and military organisations. Your data is encrypted before being saved, and decrypted only when you unlock with your PIN.')}
           ${this._card('eye-off', 'Decoy vault', 'Set a second PIN in Settings → Security → Decoy PIN. If someone forces you to open the app, enter the decoy PIN — it shows a convincing fake vault with realistic-looking data. Your real data remains hidden.')}
-          ${this._card('🆘', 'Emergency access', 'Settings → Tools → Emergency. Add your name, blood type, allergies, and emergency contact. Enable "Show on Lock Screen" — first responders can see this information without your PIN.')}
+          ${this._card('alert', 'Emergency access', 'Settings → Tools → Emergency. Add your name, blood type, allergies, and emergency contact. Enable "Show on Lock Screen" — first responders can see this information without your PIN.')}
           ${this._card('cross', 'Brute force protection', 'After 5 wrong PIN attempts, the vault locks for an increasing time period. Failed attempts are logged and persist across page reloads.')}
           ${this._card('trash', 'Sensitive field auto-clear', 'CVV numbers, card PINs, and passwords are automatically cleared from forms when you close a modal — they are never left visible on screen.')}
         </div>`,

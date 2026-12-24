@@ -197,17 +197,6 @@ const ActHelpers = {
     this.addAnother(callExpr);
   },
 
-  pickBankTile(name, cc, el) {
-    const nameEl = document.getElementById('bf-name');
-    if (nameEl) nameEl.value = name;
-    const s = document.getElementById('bf-bank-sel');
-    if (s) s.value = name;
-    if (typeof SMART_DB !== 'undefined' && SMART_DB.fillBank) SMART_DB.fillBank(name, cc);
-    const grid = document.getElementById('bf-tiles-grid');
-    if (grid) grid.querySelectorAll('div').forEach(function (t) { t.style.borderColor = ''; });
-    if (el) el.style.borderColor = 'var(--accent)';
-  },
-
   taxChip(groupClass, fieldId, value, bg, el) {
     document.querySelectorAll('.' + groupClass).forEach(function (x) {
       x.style.background = 'transparent';

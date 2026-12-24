@@ -238,6 +238,26 @@ const SAMSUNG_MODELS=['Galaxy S25 Ultra','Galaxy S25+','Galaxy S25','Galaxy S24 
 const IPAD_MODELS=['iPad Pro 13" M4','iPad Pro 11" M4','iPad Air 13" M2','iPad Air 11" M2','iPad mini 7','iPad (10th gen)','iPad Pro 12.9" M2','iPad Pro 11" M2'];
 const ALL_GADGET_MODELS=[...IPHONE_MODELS,...MACBOOK_MODELS,...SAMSUNG_MODELS,...IPAD_MODELS,'Apple Watch Series 10','Apple Watch Ultra 2','Apple Watch SE (3rd gen)','AirPods Pro (2nd gen)','AirPods 4','AirPods Max','iPad mini 7','PlayStation 5','Xbox Series X','Nintendo Switch OLED','Amazon Echo','Google Nest Hub','Sony WH-1000XM5','Bose QC45'];
 
+/* Countries for the built-in card, broker, subscription and service names above and below.
+   A name that is not here is offered everywhere ('OTHER'). */
+const LOOKUP_CC=(()=>{
+  const by={
+    GB:['British Airways Amex','NatWest Debit Visa','Monzo Debit Visa','Starling Debit Visa','Virgin Atlantic Visa','Zable Visa','Barclaycard Mastercard','Aqua Card','Tesco Clubcard MC','Monzo Credit Card','Monese MC','Zempler MC','Tide Business Visa','Kroo Visa','Anna Business MC','Yonder Credit Card','Zabel Visa','HSBC Premier World Elite Mastercard',
+      'Hargreaves Lansdown','AJ Bell','Freetrade','Vanguard UK','Pure Gym','David Lloyd','The Times','Monzo','Deliveroo','Just Eat'],
+    US:['Chase Sapphire Reserve','Capital One Classic','Planet Fitness','Cash App','Lyft'],
+    PK:['HBL Premier World Elite','HBL Debit Mastercard','UBL Debit Mastercard','Meezan Debit Visa','Meezan Visa Debit','Bank Alfalah Visa Debit','Allied Bank MC Debit','UBL Visa Debit','HBL Platinum MC','HBL Islamic Visa','Sadapay MC','Zindigi MC','NayaPay Visa','Bank Al Habib Visa','HBL Prestige Visa Infinite','Meezan Infinite Visa','MCB Visa Infinite','UBL Platinum Mastercard','Faysal Islami Visa Infinite','JS Bank Visa Infinite','Askari Platinum Visa',
+      'Al Meezan','AKD Securities','JS Global','Rafi Securities','JS Global Capital','Arif Habib Limited','Topline Securities','Alfalah Securities','Next Capital','Sherman Securities','Ismail Iqbal Securities','IGI Securities','KASB Securities','Optimus Capital','Pearl Securities','Vector Securities','CDC Pakistan','UBL Fund Managers','Al Meezan Investments','NBP Funds','MCB Arif Habib Savings','Faysal Asset Management','Atlas Asset Management','HBL Asset Management','NAFA Funds','Meezan Islamic Fund','ABL Asset Management','Lakson Investments',
+      'JazzCash','EasyPaisa','NayaPay','Careem'],
+    AE:['Emirates NBD Prestige','FAB Signature Visa','ADCB Prestige MC','Tabby Card','Emirates Islamic Visa','Al Hilal Islamic Visa','ADCB Traveller Visa','Mashreq Neo Visa','FAB Islamic MC','FAB Infinite Visa','DIB Infinite Visa','Emirates NBD Skywards Infinite Visa','Mashreq Cashback World Mastercard','Sarwa','Baraka','Noon','Namshi','Careem','Deliveroo'],
+    SA:['Tabby Card','Noon','Namshi','Careem'],
+    CA:['Lyft'],
+    JP:['PayPay'],
+  };
+  const out={};
+  Object.entries(by).forEach(([c,names])=>names.forEach(n=>(out[n]=out[n]||[]).push(c)));
+  return out;
+})();
+
 const DIGITAL_CATS=['Social Media','Messaging','Email Service','Streaming','Banking / Finance','Shopping / E-commerce','Travel','Developer / Tech','AI Tools','VPN / Security','Cloud Storage','Productivity','Gaming','Health & Fitness','Government / Official','Crypto / Web3','News / Media','Dating','Education','Other'];
 const COMMON_SERVICES=['Instagram','Twitter / X','TikTok','Facebook','LinkedIn','Snapchat','WhatsApp','Telegram','Discord','Reddit','Pinterest','YouTube','Twitch','BeReal','Threads','Signal','WeChat','ChatGPT','Claude','Gemini','Midjourney','Copilot','Perplexity','GitHub','GitLab','Vercel','Netlify','AWS','Google Cloud','Heroku','Figma','Canva','Adobe CC','Netflix','Spotify','Apple Music','Amazon','eBay','AliExpress','Noon','Namshi','Shopify','Etsy','PayPal','Stripe','Revolut','Wise','Binance','Coinbase','Kraken','OpenSea','Google','Apple ID','Microsoft','Dropbox','OneDrive','Notion','Trello','Slack','Zoom','Expedia','Booking.com','Airbnb','Uber','Lyft','Careem','Deliveroo','Just Eat','Uber Eats','Duolingo','Coursera','Udemy'];
 

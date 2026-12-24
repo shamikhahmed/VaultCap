@@ -190,21 +190,18 @@ test.describe('Worldwide — payment handles, remittances, giving', () => {
 test.describe('Worldwide — savings circles, IDs, calendar, storage', () => {
   test.beforeEach(async ({ page }) => { await unlockDemoVault(page); });
 
-  test('savings circle uses the local name and bid math', async ({ page }) => {
+  test('savings circle has one plain name and correct bid math', async ({ page }) => {
     const r = await page.evaluate(() => ({
-      in: BCModule.localName('MX').plural, ng: BCModule.localName('NG').one, xx: BCModule.localName('IS').plural,
       bid: BCModule.bidMath({ members: 10, contribution: 1000, feePct: 5 }, 2000),
     }));
-    expect(r.in).toBe('Tandas');
-    expect(r.ng.length).toBeGreaterThan(0);
-    expect(r.xx).toBe('Savings Circles');
     // pot 10,000; 2,000 discount; fee 500; dividend (2000-500)/10 = 150
     expect(r.bid.prize).toBe(8000);
     expect(r.bid.dividend).toBe(150);
     expect(r.bid.instalment).toBe(850);
     await page.evaluate(() => { S.user.country = 'MX'; });
     await go(page, 'bc');
-    await expect(page.locator('#bc-title')).toContainText('Tandas');
+    await expect(page.locator('#bc-title')).toHaveText('Savings circle (BC)');
+    expect(await page.evaluate(() => ALL_MODULES.find((m) => m.id === 'bc').n)).toBe('Savings circle (BC)');
   });
 
   test('ID number checks', async ({ page }) => {
@@ -230,7 +227,7 @@ test.describe('Worldwide — savings circles, IDs, calendar, storage', () => {
       box.remove();
       return t;
     });
-    expect(hint).toContain('⚠');
+    expect(hint).toContain('unusual');
   });
 
   test('second calendar shows beside reminder dates', async ({ page }) => {

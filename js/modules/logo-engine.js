@@ -6,7 +6,7 @@
  *  1. Bundled local file  assets/banks/{slug}.png   (zero network)
  *  2. IndexedDB cache      (prior privacy-proxy fetch)
  *  3. Privacy proxy        (optional CF worker — server fetches, client never hits Google)
- *  4. Initials tile        (last resort; branded color when known)
+ *  4. No picture: the bank's name, in type
  *
  * Client never calls google.com / clearbit / duckduckgo directly.
  */
@@ -24,7 +24,7 @@ const LogoEngine = {
   },
 
   localUrl(domain) {
-    if (!domain) return null;
+    if (!domain || !BankLogos.has(domain)) return null; // only files checked to be the bank's own logo
     return `assets/banks/${this.slug(domain)}.png`;
   },
 
@@ -44,20 +44,7 @@ const LogoEngine = {
   },
 
   domainFor(bankName) {
-    if (!bankName) return null;
-    if (typeof bankDomain === 'function') {
-      const d = bankDomain(bankName);
-      if (d) return d;
-    }
-    const cat = (typeof BANK_CATALOG !== 'undefined') ? BANK_CATALOG : {};
-    const n = String(bankName).trim();
-    if (cat[n]) return cat[n];
-    const lc = n.toLowerCase();
-    for (const [k, v] of Object.entries(cat)) {
-      if (k.toLowerCase() === lc) return v;
-      if (lc.includes(k.toLowerCase()) || k.toLowerCase().includes(lc)) return v;
-    }
-    return null;
+    return BankLogos.domain(bankName);
   },
 
   _db() {
@@ -203,6 +190,8 @@ const LogoEngine = {
     const color = (typeof brandColor === 'function') ? brandColor(bankName) : VCBrand.h_1a1a2e;
     const fs = Math.round(size * (initials.length > 2 ? 0.28 : 0.35)) + 'px';
     const safeName = String(bankName || '').replace(/"/g, '&quot;');
+    // No logo we can stand behind: a plain card in the desk's colours. The name is always beside it.
+    if (typeof Wallet !== 'undefined') return '<span data-logo-bank="' + safeName + '" class="wt-lg">' + Wallet.bankMini(bankName) + '</span>';
     const placeholder =
       `<div data-logo-bank="${safeName}" style="width:${s};height:${s};border-radius:${r};background:${color};display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:${fs};font-weight:900;color:${VCBrand.h_fff};font-family:Arial;letter-spacing:-0.5px;overflow:hidden">${initials}</div>`;
 
@@ -221,6 +210,7 @@ const LogoEngine = {
   /** After render: wait local imgs; upgrade cache/proxy misses. */
   hydrate(root) {
     const scope = root || document;
+    if (!this.networkAllowed()) return; // the bundled logo is already in place
     const nodes = scope.querySelectorAll('[data-logo-bank]');
     nodes.forEach((el) => {
       const name = el.getAttribute('data-logo-bank');
