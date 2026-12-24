@@ -1,7 +1,7 @@
 {
   "app": "VaultCap",
-  "version": "5.4.3",
-  "swCache": "vaultcap-v121",
-  "updated": "2026-12-02",
-  "notes": "iPhone fit (lock keypad, install banner, sheet keyboard) + design-rules pass (vaultcap-v121)"
+  "version": "5.5.0",
+  "swCache": "vaultcap-v122",
+  "updated": "2026-12-24",
+  "notes": "iPhone fit (lock keypad, install banner, sheet keyboard) + design-rules pass (vaultcap-v122)"
 }

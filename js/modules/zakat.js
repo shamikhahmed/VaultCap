@@ -4,7 +4,7 @@
 const Zakat = {
   _nisabType: 'silver',   // 'silver' | 'gold'
   _madhab: 'hanafi',      // 'hanafi' | 'other'
-  _mode: 'personal',      // 'personal' | 'fbr'
+  _mode: 'personal',
   _includeJewellery: true, // Hanafi: yes, others: optional
   _hawlDate: null,        // ISO date string when wealth crossed nisab
   _investmentType: {},    // { [investmentId]: 'trading' | 'longterm' }
@@ -63,46 +63,36 @@ const Zakat = {
     return total;
   },
 
+  _isJewellery(x) {
+    return /jewel|necklace|bangle|earring|bracelet|\brings?\b/i.test([x.name, x.label, x.notes].filter(Boolean).join(' '));
+  },
+
+  _vaultMetal(metal, currency) {
+    if (typeof S === 'undefined' || typeof RatesEngine === 'undefined') return 0;
+    return (S.assets || [])
+      .filter(x => x.assetType === 'precious_metals' || x.assetType === 'precious')
+      .filter(x => String(x.metal || x.metalType || 'gold').toLowerCase() === metal)
+      .filter(x => this._includeJewellery || !this._isJewellery(x))
+      .reduce((total, x) => total + (RatesEngine.metalValue(x, currency) || 0), 0);
+  },
+
   _vaultGold(currency) {
-    if (typeof Gold === 'undefined' || typeof RatesEngine === 'undefined') return 0;
-    const items = Gold.get();
-    let total = 0;
-    items.forEach(function(x) {
-      if (x.metal !== 'gold') return;
-      const pricePerGram = RatesEngine.goldInCurrency(currency, 'gram');
-      let grams = x.weight || 0;
-      if (x.unit === 'tola') grams *= 11.6638;
-      else if (x.unit === 'oz') grams *= 31.1035;
-      else if (x.unit === 'kg') grams *= 1000;
-      total += grams * pricePerGram;
-    });
-    return total;
+    return this._vaultMetal('gold', currency);
   },
 
   _vaultSilver(currency) {
-    if (typeof Gold === 'undefined' || typeof RatesEngine === 'undefined') return 0;
-    const items = Gold.get();
-    let total = 0;
-    items.forEach(function(x) {
-      if (x.metal !== 'silver') return;
-      const pricePerGram = RatesEngine.silverInCurrency(currency, 'gram');
-      let grams = x.weight || 0;
-      if (x.unit === 'tola') grams *= 11.6638;
-      else if (x.unit === 'oz') grams *= 31.1035;
-      else if (x.unit === 'kg') grams *= 1000;
-      total += grams * pricePerGram;
-    });
-    return total;
+    return this._vaultMetal('silver', currency);
   },
 
   _vaultLoansGiven(currency) {
     if (typeof S === 'undefined') return 0;
     let total = 0;
     (S.loans || []).forEach(function(l) {
-      if (l.type !== 'lent' || l.settled) return;
+      if (l.type !== 'lent') return;
+      const left = typeof CurrencyEngine !== 'undefined' ? CurrencyEngine.loanRemaining(l) : (l.status === 'Settled' ? 0 : (l.amount || 0));
       total += typeof RatesEngine !== 'undefined'
-        ? RatesEngine.convert(l.amount || 0, l.currency || 'PKR', currency)
-        : (l.amount || 0);
+        ? RatesEngine.convert(left, l.currency || 'PKR', currency)
+        : left;
     });
     return total;
   },
@@ -111,10 +101,11 @@ const Zakat = {
     if (typeof S === 'undefined') return 0;
     let total = 0;
     (S.loans || []).forEach(function(l) {
-      if (l.type !== 'borrowed' || l.settled) return;
+      if (l.type !== 'borrowed') return;
+      const left = typeof CurrencyEngine !== 'undefined' ? CurrencyEngine.loanRemaining(l) : (l.status === 'Settled' ? 0 : (l.amount || 0));
       total += typeof RatesEngine !== 'undefined'
-        ? RatesEngine.convert(l.amount || 0, l.currency || 'PKR', currency)
-        : (l.amount || 0);
+        ? RatesEngine.convert(left, l.currency || 'PKR', currency)
+        : left;
     });
     return total;
   },
@@ -154,7 +145,7 @@ const Zakat = {
       if (saved.includeJewellery !== undefined) this._includeJewellery = saved.includeJewellery;
       if (saved.hawlDate) this._hawlDate = saved.hawlDate;
       if (saved.investmentType) this._investmentType = saved.investmentType;
-      if (saved.mode) this._mode = saved.mode;
+      this._mode = 'personal'; /* the old wealth-tax mode was removed: no such tax exists */
     } catch(e) {}
   },
 
@@ -162,10 +153,6 @@ const Zakat = {
     const body = document.getElementById('pg-zakat-body');
     if (!body) return;
     this._loadState();
-    if (this._mode === 'fbr') {
-      this._renderFBR(body);
-      return;
-    }
     this._renderPersonal(body);
   },
 
@@ -226,9 +213,6 @@ const Zakat = {
           'Zakat is due on wealth above nisab held for one full lunar year (hawl). Rate: <strong style="color:'+VCBrand.h_4caf50+'">2.5%</strong>' +
         '</div>' +
         '<div style="font-size:0.6875rem;color:' + (isStale ? 'var(--warn)' : 'var(--ok)') + ';margin-top:8px;display:flex;align-items:center;gap:4px"><span class="chip-ic">' + ratesIc + '</span> Rates: ' + lastUpdated +
-        '</div>' +
-        '<div style="display:flex;gap:8px;margin-top:10px">' +
-          '<button type="button" data-act="Zakat._mode=\'fbr\';Zakat._saveState();Zakat.render()" style="background:var(--glass2);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 12px;font-size:0.6875rem;cursor:pointer;touch-action:manipulation">FBR Tax Mode →</button>' +
         '</div>' +
       '</div>' +
 
@@ -308,7 +292,7 @@ const Zakat = {
         '<div class="vc-ix-75">' +
           '<div class="vc-ix-26"><strong class="vc-ix-22">Surah At-Tawbah 9:103</strong><br>"Take from their wealth a charity by which you cleanse them and purify them."</div>' +
           '<div class="vc-ix-26"><strong class="vc-ix-22">Surah Al-Baqarah 2:177</strong><br>"...and gave wealth, in spite of love for it, to relatives, orphans, the needy..."</div>' +
-          '<div><strong class="vc-ix-22">Hadith (Bukhari)</strong><br>"There is no Zakat on less than five camels... no Zakat on less than five awsaq (silver)..."</div>' +
+          '<div><strong class="vc-ix-22">Hadith (Bukhari)</strong><br>"There is no Zakat on less than five camels… and no Zakat on less than five Awaq (of silver)." (Bukhari 1447)</div>' +
         '</div>' +
       '</details>' +
 
@@ -412,38 +396,6 @@ const Zakat = {
         '</div>'
       ) : '') +
       '<button type="button" data-act="Zakat._printReport()" style="background:rgba(76,175,80,.2);border:1px solid rgba(76,175,80,.4);color:'+VCBrand.h_4caf50+';border-radius:10px;padding:10px 20px;font-size:0.8125rem;font-weight:700;cursor:pointer;touch-action:manipulation;width:100%">Print / Save Report</button>';
-  },
-
-  _renderFBR(body) {
-    body.innerHTML = '<div class="vc-ix-209">' +
-      '<button type="button" data-act="Zakat._mode=\'personal\';Zakat._saveState();Zakat.render()" style="margin-bottom:16px;background:var(--glass2);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:8px 16px;font-size:0.75rem;cursor:pointer;touch-action:manipulation">← Back to Zakat Calculator</button>' +
-      '<div style="background:linear-gradient(135deg,rgba(2,132,199,.15),rgba(56,189,248,.08));border:1px solid rgba(2,132,199,.3);border-radius:16px;padding:16px;margin-bottom:16px">' +
-        '<div style="font-size:0.9375rem;font-weight:800;color:'+VCBrand.h_38bdf8+';margin-bottom:4px">🇵🇰 FBR Wealth Tax</div>' +
-        '<div class="vc-ix-8">Pakistan Federal Board of Revenue — Wealth Statement calculation. This is a tax, not Zakat.</div>' +
-      '</div>' +
-      '<div class="vc-ix-7">' +
-        '<div style="font-size:0.8125rem;color:var(--text2);line-height:1.8">FBR Wealth Tax applies to net movable assets above PKR 5 crore (50 million). Rate: 1% of excess above threshold.<br><br>' +
-        'Enter your total taxable wealth below for a quick estimate.</div>' +
-        '<div class="fg" style="margin-top:12px"><label class="fl">Total Net Wealth (PKR)</label>' +
-          '<input class="inp num-inp" type="text" inputmode="decimal" id="fbr-wealth" placeholder="0" data-act-input="Zakat._calcFBR()"></div>' +
-        '<div id="fbr-result" style="margin-top:12px;display:none;padding:14px;background:rgba(2,132,199,.1);border:1px solid rgba(2,132,199,.3);border-radius:12px;text-align:center"></div>' +
-      '</div>' +
-      '</div>';
-  },
-
-  _calcFBR() {
-    const el = document.getElementById('fbr-wealth');
-    const wealth = parseFloat(el ? (el.value + '').replace(/,/g, '') : 0) || 0;
-    const res = document.getElementById('fbr-result');
-    if (!res) return;
-    const threshold = 50000000;
-    res.style.display = 'block';
-    if (wealth <= threshold) {
-      res.innerHTML = '<div class="vc-ix-210">No wealth tax due</div><div class="vc-ix-73">Wealth is below PKR 5 crore threshold</div>';
-    } else {
-      const tax = (wealth - threshold) * 0.01;
-      res.innerHTML = '<div class="vc-ix-211">FBR Wealth Tax Due</div><div style="font-size:1.75rem;font-weight:900;color:'+VCBrand.h_38bdf8+'">₨' + Math.round(tax).toLocaleString() + '</div><div class="vc-ix-8">1% of ₨' + Math.round(wealth - threshold).toLocaleString() + ' above threshold</div>';
-    }
   },
 
   _printReport() {

@@ -33,7 +33,7 @@ test.describe('VaultCap data integrity', () => {
 
       const nw = CurrencyEngine.computeNetWorthPKR();
       const sum =
-        nw.bankPKR + nw.invPKR + nw.asPKR + nw.cashPKR + nw.bcPKR + nw.bondsPKR - nw.debtPKR;
+        nw.bankPKR + nw.invPKR + nw.asPKR + nw.cashPKR + nw.bcPKR + nw.bondsPKR + nw.lentPKR - nw.debtPKR;
       const mathOk = Math.abs(sum - nw.nwPKR) < 1;
 
       const cur = S.user.currency || 'GBP';
@@ -115,7 +115,7 @@ test.describe('VaultCap data integrity', () => {
     expect(audit.familyNW).toBeGreaterThan(0);
 
     const docExpiryOk = await page.evaluate(() => {
-      const nic = (S.documents || []).find(d => (d.docNumber || '').includes('42301'));
+      const nic = (S.documents || []).find(d => (d.docNumber || '').includes('12345-1234567'));
       if (!nic) return false;
       const exp = typeof docExpiry === 'function' ? docExpiry(nic) : nic.expiryDate;
       if (!exp) return false;

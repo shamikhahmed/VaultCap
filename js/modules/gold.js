@@ -24,15 +24,7 @@ const Gold = {
     const items = typeof Assets !== 'undefined' ? Assets.byType('precious_metals') : this.get();
     return items.reduce((s, a) => {
       if (typeof Assets !== 'undefined') return s + Assets._valueInPKR(a);
-      let ppg = typeof RatesEngine !== 'undefined'
-        ? ((a.metal || a.metalType || 'gold') === 'silver' ? RatesEngine.silverInCurrency('PKR', 'gram') : RatesEngine.goldInCurrency('PKR', 'gram'))
-        : 0;
-      let grams = a.weight || 0;
-      const unit = a.unit || a.weightUnit || 'g';
-      if (unit === 'tola') grams *= 11.6638;
-      else if (unit === 'oz' || unit === 'troy oz') grams *= 31.1035;
-      else if (unit === 'kg') grams *= 1000;
-      return s + grams * ppg;
+      return s + (typeof RatesEngine !== 'undefined' ? (RatesEngine.metalValue(a, 'PKR') || 0) : 0);
     }, 0);
   },
   getZakatableAmount(currency) {

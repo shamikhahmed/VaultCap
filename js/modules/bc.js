@@ -471,5 +471,15 @@ const BCModule = {
     });
     return total;
   },
+
+  /** Instalments still to pay after taking the pot: money already received that has to be paid back. */
+  getOwedAmount(currency) {
+    return (S.bc || []).reduce(function(total, bc) {
+      const round = bc.currentRound || 1;
+      if (!bc.myTurnRound || round < bc.myTurnRound) return total;
+      const left = Math.max(0, (bc.totalRounds || bc.members || 1) - round) * (bc.contribution || 0);
+      return total + (typeof RatesEngine !== 'undefined' ? RatesEngine.convert(left, bc.currency || 'PKR', currency) : left);
+    }, 0);
+  },
 };
 window.BCModule = BCModule;

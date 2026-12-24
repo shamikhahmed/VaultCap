@@ -157,6 +157,9 @@ const Act = (() => {
     if ((tok[0] === '"' && tok[tok.length - 1] === '"') || (tok[0] === "'" && tok[tok.length - 1] === "'")) {
       return unquote(tok);
     }
+    // a.b||'fallback'
+    const or = tok.match(/^([\w$.]+)\s*\|\|\s*('[^']*'|"[^"]*"|\[\]|-?\d+)$/);
+    if (or) return resolvePath(or[1], ctx) || (or[2] === '[]' ? [] : parseLiteral(or[2], ctx));
     if (tok.startsWith('parseInt(') && tok.endsWith(')')) {
       return parseInt(parseLiteral(tok.slice(9, -1).trim(), ctx), 10);
     }

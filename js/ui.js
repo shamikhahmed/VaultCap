@@ -103,7 +103,7 @@ const Dash={
     const ctxFilter = arr => (activeCtx === 'ALL' || !activeCtx) ? (arr||[]) : (typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.filter(arr||[]) : (arr||[]));
 
     const nw = CurrencyEngine.computeNetWorthPKR({ ctxFilter });
-    const { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, debtPKR, nwPKR } = nw;
+    const { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, lentPKR, debtPKR, nwPKR } = nw;
 
     let hist = S.user.nwHistory || [];
     if (hist.some(h => h && !h.base)) {
@@ -187,7 +187,7 @@ const Dash={
 
     const ctxFilt = arr => typeof ContextSwitcher !== 'undefined' ? ContextSwitcher.filter(arr||[]) : (arr||[]);
 
-    const breakdown=[{label:'Banks',value:bankPKR,color:'var(--chart-1)',icon:'bank'},{label:'Cash',value:cashPKR,color:'var(--chart-2)',icon:'banknote'},{label:'Investments',value:invPKR,color:'var(--chart-3)',icon:'trending-up'},{label:'Assets',value:asPKR,color:'var(--chart-4)',icon:'building'},{label:'BC/Bonds',value:bcPKR+bondsPKR,color:'var(--chart-5)',icon:'handshake'}].filter(x=>x.value>0);
+    const breakdown=[{label:'Banks',value:bankPKR,color:'var(--chart-1)',icon:'bank'},{label:'Cash',value:cashPKR,color:'var(--chart-2)',icon:'banknote'},{label:'Investments',value:invPKR,color:'var(--chart-3)',icon:'trending-up'},{label:'Assets',value:asPKR,color:'var(--chart-4)',icon:'building'},{label:'BC, bonds, money lent',value:bcPKR+bondsPKR+lentPKR,color:'var(--chart-5)',icon:'handshake'}].filter(x=>x.value>0);
     const brTotal = breakdown.reduce((s,x)=>s+x.value,0) || 1;
     const breakdownHtml=breakdown.length>1?`<div style="padding:0 16px;margin-top:14px;margin-bottom:14px"><div style="background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><div style="font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3)">Net Worth Breakdown</div><button type="button" class="tap-link" data-act="ActHelpers.toggleDisplay('dash-nw-br-body',this)" style="margin:0;min-height:36px;padding:6px 4px;font-size:0.6875rem">Details<span class="tap-link-caret">Show</span></button></div><div style="height:8px;border-radius:999px;overflow:hidden;display:flex;gap:1px;margin-bottom:12px">${breakdown.map(x=>`<div style="flex:${(x.value/brTotal*100).toFixed(2)};background:${x.color};height:100%;min-width:2px" title="${x.label}: ${fmt(x.value)}"></div>`).join('')}</div><div class="vc-ix-17" id="dash-nw-br-body"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center">${breakdown.map(x=>`<div style="display:flex;align-items:center;gap:6px;min-width:0"><div style="width:8px;height:8px;border-radius:2px;background:${x.color};flex-shrink:0"></div><div style="font-size:0.6875rem;color:var(--text3);display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="chip-ic">${_uiIcon(x.icon,12)}</span>${x.label}</div></div><div style="font-size:0.6875rem;font-weight:700;color:var(--text);white-space:nowrap;flex-shrink:0;text-align:right" class="sens">${fmt(x.value)}</div>`).join('')}</div>${debtPKR>0?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:0.6875rem;gap:8px"><span style="color:var(--text3);flex:1">Liabilities</span><span style="color:var(--err);font-weight:700;white-space:nowrap">− ${fmt(debtPKR)}</span></div>`:''}</div></div></div>`:'';
 
@@ -230,11 +230,8 @@ const Dash={
 
     const assetTotal = ctxFilter(S.assets||[]).reduce((a,x) => {
       if ((x.assetType==='precious_metals'||x.assetType==='precious') && x.weight && typeof RatesEngine!=='undefined') {
-        let gr=x.weight||0; const un=x.unit||x.weightUnit||'g';
-        if(un==='tola')gr*=11.6638; else if(un==='oz'||un==='troy oz')gr*=31.1035; else if(un==='kg')gr*=1000;
-        const m=(x.metal||x.metalType||'gold').toLowerCase();
-        const ppg=m==='silver'?RatesEngine.silverInCurrency('PKR','gram'):RatesEngine.goldInCurrency('PKR','gram');
-        return a+gr*ppg;
+        const worth=RatesEngine.metalValue(x,'PKR');
+        if(worth!==null) return a+worth;
       }
       return a + toB(x.currentValue||x.purchasePrice||0, x.currency);
     }, 0);
@@ -579,7 +576,7 @@ const Dash={
     const toCur=(pkr,c)=>CurrencyEngine.fromBase(pkr,c||cur);
     const fmtN=n=>cur==='PKR'?U.fmtPKR(n):U.fmt(n);
     const fmt=v=>`${cur} ${fmtN(Math.round(toCur(v,cur)))}`;
-    const { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, debtPKR, nwPKR } = CurrencyEngine.computeNetWorthPKR();
+    const { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, lentPKR, debtPKR, nwPKR } = CurrencyEngine.computeNetWorthPKR();
     const row=(icKey,label,val,col,prefix='')=>`<div class="vc-ix-138"><div class="vc-ix-139"><span class="chip-ic">${_uiIcon(icKey,16)}</span>${label}</div><div style="font-size:0.875rem;font-weight:700;color:${col}">${prefix}${fmt(val)}</div></div>`;
     Modal.open('Net Worth Breakdown',`
     <div style="padding:0 2px">
@@ -589,6 +586,7 @@ const Dash={
       ${row('banknote','Cash',cashPKR,'var(--accent)')}
       ${bcPKR>0?row('handshake','BC Receivables',bcPKR,'var(--accent)'):''}
       ${bondsPKR>0?row('ticket','Bonds / Securities',bondsPKR,'var(--accent)'):''}
+      ${lentPKR>0?row('handshake','Money lent',lentPKR,'var(--accent)'):''}
       <div class="vc-ix-138"><div class="vc-ix-139"><span class="chip-ic">${_uiIcon('arrow-right',16)}</span>Loans (owed)</div><div style="font-size:0.875rem;font-weight:700;color:var(--err)">− ${fmt(debtPKR)}</div></div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0 6px"><div class="vc-ix-140">Net Worth</div><div style="font-size:1.25rem;font-weight:800;color:${nwPKR>=0?'var(--ok)':'var(--err)'}">${fmt(nwPKR)}</div></div>
     </div>
@@ -1012,7 +1010,7 @@ const ExIm={
     const now=new Date();
     const dateStr=now.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
     const toB=(a,c)=>CurrencyEngine.toBase(a||0,c||'PKR');
-    const { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, debtPKR, nwPKR } = CurrencyEngine.computeNetWorthPKR();
+    const { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, lentPKR, debtPKR, nwPKR } = CurrencyEngine.computeNetWorthPKR();
     const in90=Date.now()+90*86400000;
     const expiringDocs=(S.documents||[]).filter(d=>{const exp=typeof docExpiry==='function'?docExpiry(d):(d.expiryDate||d.expiry);return exp&&new Date(exp)>new Date()&&new Date(exp)<in90;});
     const section=(title,content)=>'<div class="section"><h2>'+title+'</h2>'+content+'</div>';
@@ -1037,6 +1035,7 @@ const ExIm={
       row('Assets (incl. vehicles, metals)',fmtDisplay(asPKR))+
       (bcPKR>0?row('BC Receivables',fmtDisplay(bcPKR)):'')+
       (bondsPKR>0?row('Prize Bonds',fmtDisplay(bondsPKR)):'')+
+      (lentPKR>0?row('Money Lent',fmtDisplay(lentPKR)):'')+
       row('Loans Owed','− '+fmtDisplay(debtPKR))
     )+
     ((S.banks||[]).length?section('Bank Accounts',table(['Bank','Type','Balance'],(S.banks||[]).map(b=>[b.bankName||'Bank',b.accountType||'',b.currency+' '+(Math.round(b.balance||0)).toLocaleString()]))):'')+
@@ -1052,7 +1051,7 @@ const ExIm={
       row('P&L','<span class="'+(investPL>=0?'positive':'negative')+'">'+(investPL>=0?'+':'')+fmtDisplay(investPL)+'</span>')+
       table(['Investment','Type','Invested','Current'],(S.investments||[]).map(i=>[i.investmentName||'—',i.type||'—',i.currency+' '+Math.round(i.amountInvested||0).toLocaleString(),i.currency+' '+Math.round(i.currentValue||0).toLocaleString()]))
     ):'')+
-    (gold.length?section('Precious Metals',table(['Name','Metal','Weight','Est. Value'],gold.map(g=>{let grams=g.weight||0;const un=g.unit||g.weightUnit||'g';if(un==='tola')grams*=11.6638;else if(un==='oz'||un==='troy oz')grams*=31.1035;else if(un==='kg')grams*=1000;const metal=(g.metal||g.metalType||'gold').toLowerCase();const ppg=typeof RatesEngine!=='undefined'?(metal==='silver'?RatesEngine.silverInCurrency(cur,'gram'):RatesEngine.goldInCurrency(cur,'gram')):0;const val=Math.round(grams*ppg);return [g.name||g.label||metal||'—',metal,(g.weight||0)+' '+(g.unit||g.weightUnit||'g'),val?cur+' '+val.toLocaleString():'—'];}))):'')+
+    (gold.length?section('Precious Metals',table(['Name','Metal','Weight','Est. Value'],gold.map(g=>{const metal=(g.metal||g.metalType||'gold').toLowerCase();const val=Math.round((typeof RatesEngine!=='undefined'?RatesEngine.metalValue(g,cur):0)||0);return [g.name||g.label||metal||'—',metal,(g.weight||0)+' '+(g.unit||g.weightUnit||'g'),val?cur+' '+val.toLocaleString():'—'];}))):'')+
     ((S.bc||[]).length?section('Committees (BC)',table(['Name','Type','Contribution','Pot','Status'],(S.bc||[]).map(b=>{const pot=(b.members||1)*(b.contribution||0);const myTurnDone=b.myTurnRound&&(b.currentRound||1)>=b.myTurnRound;return [b.name||'BC',b.type||'ballot',b.currency+' '+Math.round(b.contribution||0).toLocaleString()+'/round',b.currency+' '+pot.toLocaleString(),myTurnDone?'Received':'Round '+(b.currentRound||1)+' of '+(b.totalRounds||b.members||'?')];}))):'')+
     ((S.bonds||[]).length?section('Prize Bonds & Securities',table(['Name','Type','Quantity','Face Value'],(S.bonds||[]).map(b=>[b.name||'Bond',b.typeId||'—',String(b.quantity||1),b.currency+' '+Math.round((b.quantity||1)*(b.faceValue||0)).toLocaleString()]))):'')+
     (expiringDocs.length?section('Documents Expiring (next 90 days)',table(['Document','Holder','Expires'],expiringDocs.map(d=>[d.docType||'Document',d.holderName||'—',d.expiryDate?new Date(d.expiryDate).toLocaleDateString('en-GB'):'—']))):'')+

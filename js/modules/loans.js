@@ -28,7 +28,7 @@ const Loans = {
     const sumLoansPKR = (loans) => loans
       .filter(l => l.status !== 'Settled')
       .reduce((a, l) => a + (typeof CurrencyEngine !== 'undefined'
-        ? CurrencyEngine.toBase(l.amount || 0, l.currency || 'PKR')
+        ? CurrencyEngine.toBase(CurrencyEngine.loanRemaining(l), l.currency || 'PKR')
         : (l.amount || 0)), 0);
     const userCur = S.user?.currency || 'PKR';
     const fmtSum = (pkr) => typeof U.fmtCur === 'function' ? U.fmtCur(pkr, userCur) : U.fmt(Math.round(pkr));

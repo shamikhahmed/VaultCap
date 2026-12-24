@@ -7,7 +7,7 @@
 Personal vault — encrypted offline finance, identity, family vault. PK/UK/UAE expat finance. **100% free** consumer PWA. World catalogs cover 205 countries (banks, SIMs, brokers, cards, subscriptions, emails, cities) with build-time logo pipeline.
 
 ## Facts
-**Version:** 5.4.3
+**Version:** 5.5.0
 **Live:** https://shamikhahmed.github.io/VaultCap
 **Repo:** https://github.com/shamikhahmed/VaultCap
 **Stack:** Vanilla JS → `dist/vaultcap.boot.js` (lock/onboard) + lazy `dist/vaultcap.app.js` / VaultLazy modules. PIN-first unlock + recovery/backup keys + `.vos`. CSP `script-src 'self'` via `Act`/`data-act*`. Playwright e2e + XSS audit. Design: `css/design/*` + Halo (`css/halo.css`) + `DESIGN.md`.
@@ -56,7 +56,7 @@ Zero-knowledge lock unchanged. Runtime logos stay same-origin / bundled — no G
 |---|---|
 | Docs pack | ✅ (this file + CHANGELOG + README + brain note) |
 | Screen gallery | ✅ Wave 1 real regen 2026-11-26 00:56 PKT (89 screens / ~6.7m) — see `docs/screenshots/README.md` |
-| Version discipline | ✅ 5.4.3 / vaultcap-v113 |
+| Version discipline | ✅ 5.5.0 / vaultcap-v113 |
 | QA / e2e | ✅ |
 | CI gate | ✅ |
 | PWA polish | ✅ |

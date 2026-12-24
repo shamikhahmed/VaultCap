@@ -4,13 +4,14 @@ const BondsModule = {
 
   BOND_TYPES: {
     PK: [
-      { id: 'pb_200',   name: 'Prize Bond PKR 200',    value: 200,    drawMonths: [1,4,7,10], currency: 'PKR', country: 'PK' },
+      { id: 'pb_100',   name: 'Prize Bond PKR 100',    value: 100,    drawMonths: [2,5,8,11], currency: 'PKR', country: 'PK' },
+      { id: 'pb_200',   name: 'Prize Bond PKR 200',    value: 200,    drawMonths: [3,6,9,12], currency: 'PKR', country: 'PK' },
       { id: 'pb_750',   name: 'Prize Bond PKR 750',    value: 750,    drawMonths: [1,4,7,10], currency: 'PKR', country: 'PK' },
       { id: 'pb_1500',  name: 'Prize Bond PKR 1,500',  value: 1500,   drawMonths: [2,5,8,11], currency: 'PKR', country: 'PK' },
-      { id: 'pb_7500',  name: 'Prize Bond PKR 7,500',  value: 7500,   drawMonths: [2,5,8,11], currency: 'PKR', country: 'PK' },
-      { id: 'pb_15000', name: 'Prize Bond PKR 15,000', value: 15000,  drawMonths: [3,6,9,12], currency: 'PKR', country: 'PK' },
-      { id: 'pb_25000', name: 'Prize Bond PKR 25,000', value: 25000,  drawMonths: [3,6,9,12], currency: 'PKR', country: 'PK' },
-      { id: 'pb_40000', name: 'Prize Bond PKR 40,000', value: 40000,  drawMonths: [3,6,9,12], currency: 'PKR', country: 'PK' },
+      { id: 'pb_7500',  name: 'Prize Bond PKR 7,500 (withdrawn)', value: 7500, drawMonths: [], currency: 'PKR', country: 'PK' },
+      { id: 'pb_15000', name: 'Prize Bond PKR 15,000 (withdrawn)', value: 15000, drawMonths: [], currency: 'PKR', country: 'PK' },
+      { id: 'pb_25000', name: 'Premium Prize Bond PKR 25,000 (registered)', value: 25000,  drawMonths: [3,6,9,12], currency: 'PKR', country: 'PK' },
+      { id: 'pb_40000', name: 'Premium Prize Bond PKR 40,000 (registered)', value: 40000,  drawMonths: [3,6,9,12], currency: 'PKR', country: 'PK' },
       { id: 'nsc_3yr',  name: 'NSC 3-Year',            value: 0,      drawMonths: [], currency: 'PKR', country: 'PK', isFixed: true },
       { id: 'ssc',      name: 'Special Savings Certificate', value: 0, drawMonths: [], currency: 'PKR', country: 'PK', isFixed: true },
       { id: 'dsc',      name: 'Defence Savings Certificate', value: 0, drawMonths: [], currency: 'PKR', country: 'PK', isFixed: true },

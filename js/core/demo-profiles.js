@@ -16,7 +16,7 @@ function loadDemoProfile(type) {
   S.user.currency = 'GBP';
   S.user.avatar = '👨‍💼';
   S.user.theme = 'dark';
-  S.user.email = 'alex.khan@gmail.com';
+  S.user.email = 'alex.khan@example.com';
   S.user.phone = '+44 7700 123456';
   S.user.dob = '1988-04-15';
   // History in PKR base (live NW is computed; sparkline must use same base)
@@ -109,14 +109,14 @@ function loadDemoProfile(type) {
   S.friends.push({id:friendSophie,name:'Sophie Williams',phone:'+44 7800 234567',notes:'Work colleague',createdAt:ts});
 
   // Loans (4: 2 lent, 2 borrowed) — friendId links contacts
-  S.loans.push({id:id(),person:'Usman Malik',friendId:friendUsman,type:'lent',amount:2500,currency:'GBP',status:'Active',date:'2025-09-10',dueDate:'2026-09-10',notes:'For car repairs',createdAt:ts});
-  S.loans.push({id:id(),person:'Tariq Khan',friendId:friendTariq,type:'lent',amount:350000,currency:'PKR',status:'Active',date:'2025-06-01',dueDate:'2026-06-01',notes:'Business loan',createdAt:ts});
+  S.loans.push({id:id(),person:'Usman Malik',friendId:friendUsman,type:'lent',amount:2500,currency:'GBP',status:'Active',date:'2025-09-10',dueDate:daysFromNow(120),notes:'For car repairs',createdAt:ts});
+  S.loans.push({id:id(),person:'Tariq Khan',friendId:friendTariq,type:'lent',amount:350000,currency:'PKR',status:'Active',date:'2025-06-01',dueDate:daysFromNow(38),notes:'Business loan',createdAt:ts});
   S.loans.push({id:id(),person:'Barclays Mortgage',type:'borrowed',amount:185000,currency:'GBP',status:'Active',date:'2021-03-15',dueDate:'2046-03-15',notes:'Home mortgage — monthly £920',createdAt:ts});
   S.loans.push({id:id(),person:'HSBC Personal Loan',type:'borrowed',amount:8000,currency:'GBP',status:'Active',date:'2024-07-01',dueDate:'2027-07-01',notes:'Home renovation — £250/month',createdAt:ts});
 
   // Documents (5) — mix of expiring and not
   S.documents.push({id:id(),docType:'passport',docNumber:'P12345678',issuingCountry:'United Kingdom',nationality:'British',holderName:'Alex Khan',dob:'1988-04-15',issueDate:'2019-06-10',expiryDate:'2029-06-10',storageLocation:'Home safe',notes:'',tags:[],frontPhoto:'',backPhoto:'',createdAt:ts});
-  S.documents.push({id:id(),docType:'nic',docNumber:'42301-7890123-4',issuingCountry:'Pakistan',holderName:'Alex Khan',dob:'1988-04-15',issueDate:'2018-03-01',expiryDate:daysFromNow(43),storageLocation:'Wallet',notes:'Expiring soon — renew at NADRA',tags:['urgent'],frontPhoto:'',backPhoto:'',createdAt:ts});
+  S.documents.push({id:id(),docType:'nic',docNumber:'12345-1234567-1',issuingCountry:'Pakistan',holderName:'Alex Khan',dob:'1988-04-15',issueDate:'2018-03-01',expiryDate:daysFromNow(43),storageLocation:'Wallet',notes:'Expiring soon — renew at NADRA',tags:['urgent'],frontPhoto:'',backPhoto:'',createdAt:ts});
   S.documents.push({id:id(),docType:'driving_license',docNumber:'KHANA880415AX9XM',issuingCountry:'United Kingdom',holderName:'Alex Khan',dob:'1988-04-15',issueDate:'2010-05-20',expiryDate:'2030-04-15',vehicleCategories:'B',storageLocation:'Wallet',notes:'',tags:[],frontPhoto:'',backPhoto:'',createdAt:ts});
   S.documents.push({id:id(),docType:'visa',docNumber:'GBR-2024-78923',visaType:'Indefinite Leave to Remain',issuingCountry:'United Kingdom',holderName:'Alex Khan',issueDate:'2020-01-15',expiryDate:'',validEntries:'ILR — no expiry',linkedPassportNum:'P12345678',storageLocation:'Home safe',notes:'',tags:['ILR'],frontPhoto:'',backPhoto:'',createdAt:ts});
   S.documents.push({id:id(),docType:'nic',docNumber:'NI WC 12 34 56 A',issuingCountry:'United Kingdom',holderName:'Alex Khan',dob:'1988-04-15',issueDate:'2006-09-01',expiryDate:'',storageLocation:'Home safe',notes:'National Insurance card',tags:['NI'],frontPhoto:'',backPhoto:'',createdAt:ts});
@@ -165,7 +165,7 @@ function loadDemoProfile(type) {
   S.bonds.push({id:id(),name:'UK Premium Bonds',typeId:'premium_bonds',quantity:500,faceValue:1,amount:1,currency:'GBP',country:'GB',purchaseDate:'2023-06-01',maturityDate:'',annualRate:0,bondNumbers:[],notes:'NS&I — eligible for monthly prize draw',createdAt:ts,updatedAt:ts});
 
   // Emails (2)
-  S.emails.push({id:id(),email:'alex.khan@gmail.com',provider:'Gmail',purpose:'Personal',mfaEnabled:true,recoveryEmail:'tariq.khan@gmail.com',createdAt:ts});
+  S.emails.push({id:id(),email:'alex.khan@example.com',provider:'Gmail',purpose:'Personal',mfaEnabled:true,recoveryEmail:'tariq.khan@example.com',createdAt:ts});
   S.emails.push({id:id(),email:'a.khan@techcorp.co.uk',provider:'Microsoft 365',purpose:'Work',mfaEnabled:true,createdAt:ts});
 
   // Digital logins (2)
@@ -208,7 +208,7 @@ function loadDemoProfile(type) {
   const spouseId = id();
   const childId = id();
   S.familyMembers = [
-    { id: headId, name: 'Alex Khan', avatar: 'AK', relation: 'Head of Family', isHead: true, role: 'admin', dob: '1988-04-15', phone: '+44 7700 123456', email: 'alex.khan@gmail.com', notes: 'Primary account holder', createdAt: ts, updatedAt: ts },
+    { id: headId, name: 'Alex Khan', avatar: 'AK', relation: 'Head of Family', isHead: true, role: 'admin', dob: '1988-04-15', phone: '+44 7700 123456', email: 'alex.khan@example.com', notes: 'Primary account holder', createdAt: ts, updatedAt: ts },
     { id: spouseId, name: 'Sara Khan', avatar: 'SK', relation: 'Spouse', isHead: false, role: 'viewer', phone: '+44 7700 654321', notes: 'Joint finances', createdAt: ts, updatedAt: ts },
     { id: childId, name: 'Ayaan Khan', avatar: 'AK', relation: 'Son', isHead: false, role: 'viewer', dob: '2015-08-22', notes: 'Junior ISA', createdAt: ts, updatedAt: ts },
   ];

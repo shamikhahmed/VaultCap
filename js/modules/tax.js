@@ -2,7 +2,7 @@
 const Tax = {
   _country: null,
   _filing: null,
-  _taxYear: '2025-26',
+  _taxYear: '2026-27',
 
   config: {
     GB: {
@@ -10,8 +10,8 @@ const Tax = {
       filings: {
         employed: {
           name:'Employed (PAYE)',
-          year:'2025/26',
-          note:'Standard PAYE employment. Personal allowance £12,570. Includes National Insurance Class 1.',
+          year:'2026/27',
+          note:'Standard PAYE employment. Personal allowance £12,570. Includes National Insurance Class 1. England, Wales and Northern Ireland only; Scotland has different bands.',
           slabs:[
             {label:'Personal Allowance',min:0,max:12570,rate:0},
             {label:'Basic Rate',min:12570,max:50270,rate:0.20},
@@ -23,21 +23,21 @@ const Tax = {
         },
         selfemployed: {
           name:'Self-Employed',
-          year:'2025/26',
-          note:'Self Assessment. Same income tax bands. NI Class 2 (£3.45/week if profit > £12,570) + Class 4.',
+          year:'2026/27',
+          note:'Self Assessment. Same income tax bands. Class 4 NI: 6% from £12,570 to £50,270, then 2%. Class 2 is voluntary. England, Wales and Northern Ireland only; Scotland has different bands.',
           slabs:[
             {label:'Personal Allowance',min:0,max:12570,rate:0},
             {label:'Basic Rate',min:12570,max:50270,rate:0.20},
             {label:'Higher Rate',min:50270,max:125140,rate:0.40},
             {label:'Additional Rate',min:125140,max:Infinity,rate:0.45}
           ],
-          ni:[{min:0,max:12570,rate:0},{min:12570,max:50270,rate:0.09},{min:50270,max:Infinity,rate:0.02}],
-          extras:[{label:'NI Class 2 (if profit > £12,570)',annual:179.40}]
+          ni:[{min:0,max:12570,rate:0},{min:12570,max:50270,rate:0.06},{min:50270,max:Infinity,rate:0.02}],
+          extras:[]
         },
         landlord: {
           name:'Landlord (Rental Income)',
-          year:'2025/26',
-          note:'Rental income taxed as income. Mortgage interest relief capped at 20%. No NI on rental income.',
+          year:'2026/27',
+          note:'Rental income taxed as income. Mortgage interest relief capped at 20%. No NI on rental income. England, Wales and Northern Ireland only; Scotland has different bands.',
           slabs:[
             {label:'Personal Allowance',min:0,max:12570,rate:0},
             {label:'Basic Rate',min:12570,max:50270,rate:0.20},
@@ -57,16 +57,16 @@ const Tax = {
         },
         dividend: {
           name:'Dividend Tax',
-          year:'2025/26',
+          year:'2026/27',
           note:'Tax on dividends received above the £500 annual dividend allowance.',
           isDividend: true,
           allowance: 500,
-          rates: { basic:0.0875, higher:0.3375, additional:0.3935 }
+          rates: { basic:0.1075, higher:0.3575, additional:0.3935 }
         },
         iht: {
           name:'Inheritance Tax',
           year:'2025/26',
-          note:'IHT applies to estates above the nil-rate band. Married couples can combine allowances up to £1,000,000 with residence nil-rate band.',
+          note:'IHT applies to estates above the nil-rate band. Married couples can combine allowances up to £1,000,000 with residence nil-rate band. The home allowance applies only if the home passes to children or grandchildren, and shrinks for estates above £2 million.',
           isIHT: true,
           nilRateBand: 325000,
           residenceNilRate: 175000,
@@ -78,7 +78,8 @@ const Tax = {
           note:'SDLT on residential property in England & Northern Ireland. Scotland uses LBTT, Wales uses LTT — different rates apply.',
           isSDLT: true,
           slabs:[
-            {min:0,max:250000,rate:0},
+            {min:0,max:125000,rate:0},
+            {min:125000,max:250000,rate:0.02},
             {min:250000,max:925000,rate:0.05},
             {min:925000,max:1500000,rate:0.10},
             {min:1500000,max:Infinity,rate:0.12}
@@ -87,7 +88,7 @@ const Tax = {
             {min:0,max:300000,rate:0},
             {min:300000,max:500000,rate:0.05}
           ],
-          additionalPropertySurcharge: 0.03
+          additionalPropertySurcharge: 0.05
         },
         vat: {
           name:'VAT Calculator',
@@ -101,11 +102,11 @@ const Tax = {
     },
     PK: {
       name:'Pakistan', currency:'PKR', symbol:'PKR ',
-      surchargeNote:'Additional 10% surcharge on taxable income exceeding Rs.10 million for salaried individuals and AOPs (Finance Act 2024).',
+      surchargeNote:'If taxable income is over Rs 10 million, a surcharge is added to the tax: non-salaried 10%; salaried 10% (2024-25), 9% (2025-26), none from 2026-27.',
       filings: {
         salaried: {
           name:'Salaried Individual',
-          year:'2024-25 / 2025-26',
+          year:'2024-25 to 2026-27',
           note:'Salary constitutes >75% of total income. Select tax year below.',
           taxYears: {
             '2024-25': {
@@ -127,44 +128,51 @@ const Tax = {
                 {label:'Slab 4',min:3200000,max:4100000,rate:0.30},
                 {label:'Slab 5',min:4100000,max:Infinity,rate:0.35}
               ]
+            },
+            /* Finance Act 2026, First Schedule, Division I clause (2). */
+            '2026-27': {
+              slabs:[
+                {label:'Exempt',min:0,max:600000,rate:0},
+                {label:'Slab 1',min:600000,max:1200000,rate:0.01},
+                {label:'Slab 2',min:1200000,max:2200000,rate:0.11},
+                {label:'Slab 3',min:2200000,max:3200000,rate:0.20},
+                {label:'Slab 4',min:3200000,max:4100000,rate:0.25},
+                {label:'Slab 5',min:4100000,max:5600000,rate:0.29},
+                {label:'Slab 6',min:5600000,max:7000000,rate:0.32},
+                {label:'Slab 7',min:7000000,max:Infinity,rate:0.35}
+              ]
             }
           },
           ni:[], extras:[]
         },
         business: {
           name:'Business / AOP (Non-Salaried)',
-          year:'2024-25',
-          note:'Non-salaried individuals and Association of Persons. Higher rates than salaried. Top rate 45% for AOPs above Rs.10m.',
+          year:'2026-27',
+          note:'Non-salaried individuals and AOPs. Top rate 45% above Rs 5.6m (40% for professional-firm AOPs). Non-filers use the same slabs but pay higher withholding tax, often double, on dividends, share gains and other transactions.',
           slabs:[
             {label:'Exempt',min:0,max:600000,rate:0},
             {label:'Slab 1',min:600000,max:1200000,rate:0.15},
-            {label:'Slab 2',min:1200000,max:2400000,rate:0.20},
-            {label:'Slab 3',min:2400000,max:3600000,rate:0.25},
-            {label:'Slab 4',min:3600000,max:6000000,rate:0.30},
-            {label:'Slab 5',min:6000000,max:Infinity,rate:0.35}
-          ],
-          ni:[], extras:[]
-        },
-        nonfiler: {
-          name:'Non-Filer',
-          year:'2024-25',
-          note:'Warning: Non-filers pay significantly higher rates. File your return to reduce your tax burden. Subject to additional withholding taxes on banking, property, and vehicle transactions.',
-          slabs:[
-            {label:'Exempt',min:0,max:600000,rate:0},
-            {label:'Slab 1',min:600000,max:1200000,rate:0.075},
-            {label:'Slab 2',min:1200000,max:2200000,rate:0.225},
-            {label:'Slab 3',min:2200000,max:3200000,rate:0.295},
-            {label:'Slab 4',min:3200000,max:4100000,rate:0.325},
-            {label:'Slab 5',min:4100000,max:Infinity,rate:0.375}
+            {label:'Slab 2',min:1200000,max:1600000,rate:0.20},
+            {label:'Slab 3',min:1600000,max:3200000,rate:0.30},
+            {label:'Slab 4',min:3200000,max:5600000,rate:0.40},
+            {label:'Slab 5',min:5600000,max:Infinity,rate:0.45}
           ],
           ni:[], extras:[]
         },
         freelancer: {
-          name:'Freelancer / IT Export',
-          year:'2024-25',
-          note:'0.25% final tax on foreign remittances received through banking channels. Warning: Only applies to income remitted via proper banking channels (SWIFT, Raast, bank transfers). Cash or informal transfers do not qualify. Must register as IT exporter with PSEB/STZA for exemption.',
+          name:'IT Export (PSEB registered)',
+          year:'2026-27',
+          note:'0.25% final tax if you are registered with PSEB and the money arrives through a bank. Conditions apply. Not registered? Use "Other Service Export".',
           isFlat: true,
           flatRate: 0.0025,
+          ni:[], extras:[]
+        },
+        serviceexport: {
+          name:'Other Service Export',
+          year:'2026-27',
+          note:'1% final tax on exported services when you are not registered with PSEB and the money arrives through a bank. Conditions apply.',
+          isFlat: true,
+          flatRate: 0.01,
           ni:[], extras:[]
         }
       }
@@ -200,14 +208,12 @@ const Tax = {
         excise: {
           name:'Excise Tax',
           year:'2024',
-          note:'Excise duty on specific goods. Added at import or production stage.',
+          note:'Excise duty on specific goods. Added at import or production stage. Sweetened drinks are not listed: since 1 January 2026 they are taxed per litre by sugar content, not by price.',
           isExcise: true,
           rates:[
             {label:'Tobacco products', rate:1.00},
             {label:'Energy drinks', rate:1.00},
-            {label:'Carbonated drinks', rate:0.50},
-            {label:'Electronic cigarettes / vaping', rate:1.00},
-            {label:'Sweetened beverages', rate:0.50}
+            {label:'Electronic cigarettes / vaping', rate:1.00}
           ]
         },
         freezone: {
@@ -288,12 +294,14 @@ const Tax = {
     const custom = typeof VaultMeta !== 'undefined' ? VaultMeta.get(key) : null;
     /* JSON turns Infinity into null — restore the open-ended top band. */
     if (custom && custom.length) return custom.map(sl => ({ ...sl, max: (sl.max == null || sl.max === '') ? Infinity : sl.max }));
-    if (filing.taxYears) return (filing.taxYears[this._taxYear] || filing.taxYears['2024-25'] || {}).slabs || [];
+    if (filing.taxYears) return (filing.taxYears[this._taxYear] || filing.taxYears['2026-27'] || {}).slabs || [];
     return filing.slabs || [];
   },
 
   _slabsKey() {
-    return `taxSlabs_${this._country}_${this._filing}_${this._taxYear || ''}`;
+    /* Only filings with their own tax years key by year. The rest keep the original suffix so saved brackets are still found. */
+    const filing = (this._cfg(this._country).filings || {})[this._filing];
+    return `taxSlabs_${this._country}_${this._filing}_${filing && filing.taxYears ? this._taxYear : '2025-26'}`;
   },
 
   _setTaxYear(year) {
@@ -362,6 +370,7 @@ const Tax = {
     const yearToggle = isSalariedPK ? `<div class="vc-ix-60">
       <button type="button" data-act="Tax._setTaxYear('2024-25')" style="flex:1;padding:8px;border-radius:8px;font-size:0.8125rem;font-weight:600;cursor:pointer;touch-action:manipulation;border:1px solid ${ty==='2024-25'?'rgba(0,213,255,.6)':'var(--border)'};background:${ty==='2024-25'?'rgba(0,213,255,.2)':'transparent'};color:${ty==='2024-25'?'var(--info)':'var(--text3)'}">2024-25</button>
       <button type="button" data-act="Tax._setTaxYear('2025-26')" style="flex:1;padding:8px;border-radius:8px;font-size:0.8125rem;font-weight:600;cursor:pointer;touch-action:manipulation;border:1px solid ${ty==='2025-26'?'rgba(0,213,255,.6)':'var(--border)'};background:${ty==='2025-26'?'rgba(0,213,255,.2)':'transparent'};color:${ty==='2025-26'?'var(--info)':'var(--text3)'}">2025-26</button>
+      <button type="button" data-act="Tax._setTaxYear('2026-27')" style="flex:1;padding:8px;border-radius:8px;font-size:0.8125rem;font-weight:600;cursor:pointer;touch-action:manipulation;border:1px solid ${ty==='2026-27'?'rgba(0,213,255,.6)':'var(--border)'};background:${ty==='2026-27'?'rgba(0,213,255,.2)':'transparent'};color:${ty==='2026-27'?'var(--info)':'var(--text3)'}">2026-27</button>
     </div>` : '';
     const isFlat = filing && filing.isFlat;
     return `${yearToggle}<div class="vc-ix-43">
@@ -433,7 +442,7 @@ const Tax = {
     return `<div class="vc-ix-9">
       <label class="vc-ix-11">Income Tax Band</label>
       <div class="vc-ix-60">
-        ${[['basic','Basic (8.75%)'],['higher','Higher (33.75%)'],['additional','Additional (39.35%)']].map(([v,l])=>`<button type="button" data-act="ActHelpers.taxChip('div-band','div-band','${v}','rgba(0,213,255,.2)',this)" class="div-band" style="flex:1;padding:8px;border-radius:8px;font-size:0.6875rem;font-weight:600;cursor:pointer;touch-action:manipulation;border:1px solid var(--border);background:${dv===v?'rgba(0,213,255,.2)':'transparent'};color:var(--text3)">${l}</button>`).join('')}
+        ${[['basic','Basic (10.75%)'],['higher','Higher (35.75%)'],['additional','Additional (39.35%)']].map(([v,l])=>`<button type="button" data-act="ActHelpers.taxChip('div-band','div-band','${v}','rgba(0,213,255,.2)',this)" class="div-band" style="flex:1;padding:8px;border-radius:8px;font-size:0.6875rem;font-weight:600;cursor:pointer;touch-action:manipulation;border:1px solid var(--border);background:${dv===v?'rgba(0,213,255,.2)':'transparent'};color:var(--text3)">${l}</button>`).join('')}
       </div>
       <input type="hidden" id="div-band" value="${escAttr(dv)}">
     </div>
@@ -558,6 +567,17 @@ const Tax = {
       if(slabTax > 0) breakdown.push({label:slab.label, rate:slab.rate, taxable, tax:slabTax});
       tax += slabTax;
     });
+    /* Allowance shrinks by £1 for every £2 over £100,000. Skipped when the person edited the brackets. */
+    const edited = typeof VaultMeta !== 'undefined' && (VaultMeta.get(this._slabsKey()) || []).length;
+    if (cc === 'GB' && income > 100000 && !edited) {
+      const lost = Math.min(12570, (income - 100000) / 2);
+      breakdown.push({label:'Reduced personal allowance', rate:0.40, taxable:lost, tax:lost * 0.40});
+      tax += lost * 0.40;
+    }
+    if (cc === 'PK' && income > 1e7) {
+      const sr = this._filing === 'salaried' ? ({'2024-25':0.10, '2025-26':0.09}[this._taxYear] || 0) : 0.10;
+      if (sr) { const sur = tax * sr; breakdown.push({label:'Surcharge on tax', rate:sr, taxable:tax, tax:sur}); tax += sur; }
+    }
 
     let ni = 0;
     (filing.ni||[]).forEach(band=>{
@@ -690,7 +710,7 @@ const Tax = {
     const rate = filing.rates[band];
     const tax = taxable * rate;
     const fmt = n => '£'+Math.round(n).toLocaleString();
-    const rateLabels = {basic:'Basic (8.75%)', higher:'Higher (33.75%)', additional:'Additional (39.35%)'};
+    const rateLabels = {basic:'Basic (10.75%)', higher:'Higher (35.75%)', additional:'Additional (39.35%)'};
     const saved = {country:'GB', filing:'dividend', income, divBand:band};
     VaultMeta.set('taxCalc', saved);
     const res = document.getElementById('tax-result');
@@ -722,7 +742,8 @@ const Tax = {
     const spouse = document.getElementById('iht-spouse')?.value === 'yes';
     const mult = spouse ? 2 : 1;
     const nrb = filing.nilRateBand * mult;
-    const rnrb = Math.min(homeVal, filing.residenceNilRate) * mult;
+    /* Capped at the home's value; reduced by £1 for every £2 over £2m. */
+    const rnrb = Math.min(homeVal, Math.max(0, filing.residenceNilRate * mult - Math.max(0, (estate - 2000000) / 2)));
     const totalAllowance = nrb + rnrb;
     const taxableEstate = Math.max(0, estate - totalAllowance);
     const tax = taxableEstate * filing.rate;
@@ -787,7 +808,7 @@ const Tax = {
         <div class="vc-ix-2"><span class="vc-ix-1">Buyer Type</span><span class="vc-ix-15">${ftb?'First-Time Buyer':'Standard'}</span></div>
         ${breakdown.map(b=>`<div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text3)"><span>${b.label} @ ${(b.rate*100).toFixed(0)}%</span><span>${fmt(b.tax)}</span></div>`).join('')}
         <div class="vc-ix-2"><span class="vc-ix-1">Standard SDLT</span><span class="vc-ix-15">${fmt(tax)}</span></div>
-        ${additional?`<div class="vc-ix-2"><span class="vc-ix-1">Additional Property Surcharge (3%)</span><span class="vc-ix-62">${fmt(surcharge)}</span></div>`:''}
+        ${additional?`<div class="vc-ix-2"><span class="vc-ix-1">Additional Property Surcharge (5%)</span><span class="vc-ix-62">${fmt(surcharge)}</span></div>`:''}
         <div class="vc-ix-63"></div>
         <div class="vc-ix-123">
           <span class="vc-ix-47">Total SDLT</span>

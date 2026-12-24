@@ -1,3 +1,24 @@
+## [5.5.0] — 2026-12-24 · One object per app
+
+- Tax rates updated: Pakistan salaried 2026-27, non-salaried slabs, surcharge, and export of services; UK Class 4 National Insurance, dividend rates, stamp duty, and the allowance that shrinks above £100,000.
+- Removed the "FBR Wealth Tax" page and the "Non-Filer" income slabs. Neither exists in law.
+- Loans count only what is still owed. Settled and part-paid loans no longer inflate zakat or net worth. Money you lent is now part of net worth, and committee instalments still to pay count as debt.
+- Gold and silver are valued by purity (22K, 18K, 925). "Include gold jewellery" now changes the zakat figure.
+- Prize bond draw months corrected; withdrawn bonds are marked.
+- New test `money-rules.spec.js` checks these against published figures.
+- New splash and welcome screens built around a safe dial, modelled and rendered for this app in Blender.
+- The dial stands behind your net worth on the dashboard.
+- Checked at phone, short phone, tablet and computer sizes, in light and dark.
+
+## [Unreleased] — Dead buttons (2026-12-24)
+
+- **Exit** in the sample vault did nothing. Its action was written in a way the button reader cannot understand. It works now, and leaving also drops `?demo=1` from the address, which used to put you straight back in the sample.
+- **Emergency lock** on the lock screen did nothing, for the same reason. It works, and screen readers can name it.
+- **Run Setup** in Settings keeps the country already chosen. It used to clear it.
+- The welcome no longer shows seven step dots before there are any steps. They looked like slides with no way to reach them.
+- The sample identity card number is now plainly made up (12345-1234567-1).
+- New test `button-actions.spec.js` fails if any button gets an action the reader cannot understand.
+
 ## [Unreleased] — Perfection after world catalogs (2026-11-26)
 
 - World catalogs complete on main through logo pipeline: banks 2,318 · carriers 692 · brokers 745 · cards 1,637 · subscriptions 775 · emails 776 · cities 719 (205 countries). SW lineage **vaultcap-v104→v112**; cache bump **vaultcap-v113** for motion/docs ship.

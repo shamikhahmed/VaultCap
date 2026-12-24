@@ -25,7 +25,8 @@ const OB = {
     const quick = typeof obProfileSkipped !== 'undefined' && obProfileSkipped;
     const path = quick ? [1, 5, 6, 7] : [1, 2, 3, 4, 5, 6, 7];
     const at = Math.max(1, path.filter(s => s <= obStep).length);
-    document.getElementById('obProg').innerHTML = path.map((_, i) =>
+    // The welcome has no steps yet. Dots there looked like slides to swipe, with no way to reach them.
+    document.getElementById('obProg').innerHTML = obStep === 1 ? '' : path.map((_, i) =>
       `<div class="ob-pd${i < at ? ' on' : ''}"></div>`
     ).join('');
   },

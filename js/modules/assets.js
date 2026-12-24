@@ -31,9 +31,8 @@ const Assets = {
       if (a.useManualPrice && a.pricePerUnit) {
         return typeof CurrencyEngine !== 'undefined' ? CurrencyEngine.toBase(grams * parseFloat(a.pricePerUnit), cur) : grams * parseFloat(a.pricePerUnit);
       }
-      const metal = (a.metal || a.metalType || 'gold').toLowerCase();
-      const ppg = metal === 'silver' ? RatesEngine.silverInCurrency('PKR', 'gram') : RatesEngine.goldInCurrency('PKR', 'gram');
-      return grams * ppg;
+      const worth = RatesEngine.metalValue(a, 'PKR');
+      if (worth !== null) return worth;
     }
     const val = parseFloat(a.currentValue || a.resaleValue || 0);
     return typeof CurrencyEngine !== 'undefined' ? CurrencyEngine.toBase(val, cur) : val;

@@ -17,8 +17,8 @@ const RatesEngine = {
   },
 
   _METAL_FALLBACK: {
-    gold: 2380,   // USD per troy oz (XAU)
-    silver: 28.8  // USD per troy oz (XAG)
+    gold: 3713,   // USD per troy oz (XAU)
+    silver: 43.4  // USD per troy oz (XAG)
   },
 
   _cache() {
@@ -131,6 +131,34 @@ const RatesEngine = {
   },
 
   // Nisab thresholds in a given currency
+  /** Share of pure metal, read from what people type: 22K, 22K (916), 999 Fine, 925 Sterling. */
+  metalPurity(purity) {
+    const t = String(purity || '').toLowerCase();
+    const k = t.match(/(\d{1,2}(?:\.\d+)?)\s*(?:k|ct|carat|karat)/);
+    if (k && +k[1] > 0 && +k[1] <= 24) return +k[1] / 24;
+    const f = t.match(/\b(\d{3,4})(?:\.\d+)?\b/);
+    if (f) { const n = +f[1] / (f[1].length === 4 ? 10000 : 1000); if (n > 0.3 && n <= 1) return n; }
+    return 1;
+  },
+
+  metalGrams(item) {
+    let grams = parseFloat(item.weight) || 0;
+    const unit = String(item.unit || item.weightUnit || 'g').toLowerCase();
+    if (unit === 'tola') grams *= 11.6638;
+    else if (unit === 'oz' || unit === 'troy oz') grams *= 31.1035;
+    else if (unit === 'kg') grams *= 1000;
+    else if (unit === 'lbs') grams *= 453.592;
+    return grams;
+  },
+
+  /** Value at today's price for gold and silver. null = no market price here (platinum and others): use the typed value. */
+  metalValue(item, currency = 'PKR') {
+    const metal = String(item.metal || item.metalType || 'gold').toLowerCase();
+    if (metal !== 'gold' && metal !== 'silver') return null;
+    const price = metal === 'silver' ? this.silverInCurrency(currency, 'gram') : this.goldInCurrency(currency, 'gram');
+    return this.metalGrams(item) * this.metalPurity(item.purity) * price;
+  },
+
   nisab(type = 'silver', currency = 'PKR') {
     // Gold nisab: 87.48g (7.5 tola)
     // Silver nisab: 612.36g (52.5 tola)

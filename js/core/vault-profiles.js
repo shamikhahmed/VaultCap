@@ -37,6 +37,13 @@ const VaultProfiles = {
       if (typeof S !== 'undefined') S.unlocked = false;
     } catch (e) {}
     localStorage.setItem('vo_active_profile', profileId);
+    // A ?demo=1 link forces the sample vault on every load, so leaving it has to drop that too.
+    const url = new URL(location.href);
+    if (profileId !== 'demo' && url.searchParams.has('demo')) {
+      url.searchParams.delete('demo');
+      location.replace(url.toString());
+      return;
+    }
     location.reload();
   },
   demoUrl() {

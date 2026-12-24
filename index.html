@@ -133,6 +133,8 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
 <link rel="stylesheet" href="css/alive.css">
 <link rel="stylesheet" href="css/halo.css">
 </noscript>
+<link rel="preload" as="image" href="assets/welcome.webp" type="image/webp" fetchpriority="high">
+<link rel="stylesheet" href="css/cap-poster.css">
 </head>
 <body data-cap-app="1">
 <a href="#mainPages" class="cap-skip-link">Skip to content</a>
@@ -149,7 +151,7 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
 <div id="demoBanner" hidden>
   <span class="demo-banner-chip">Sample</span>
   <span class="demo-banner-text">Fictional data only</span>
-  <button type="button" class="demo-banner-exit" data-act="typeof VaultProfiles!=='undefined'&&VaultProfiles.exitDemo()">Exit</button>
+  <button type="button" class="demo-banner-exit" data-act="VaultProfiles.exitDemo()">Exit</button>
 </div>
 
 <!-- CMD PALETTE -->
@@ -157,46 +159,20 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
 <div class="cmd-box"><input class="cmd-in" id="cmdIn" placeholder="Search everything..." data-act-input="CMD.search(this.value)" data-act-keydown="CMD.key(event)"><div class="cmd-list" id="cmdList"></div><div class="cmd-hint"><span>↑↓ navigate</span><span>⏎ select</span><span>Esc close</span><span style="margin-left:auto">⌘K open · ⌘N add · ⌘L lock</span></div></div></div>
 
 <!-- SPLASH SCREEN — sealed vault door opens on every cold load -->
-<div id="splashScreen" class="vault-splash" aria-hidden="true">
-  <div class="vault-splash__steel" aria-hidden="true"></div>
-  <div class="vault-splash__scene">
-    <div class="vault-door" aria-hidden="true">
-      <div class="vault-door__frame">
-        <div class="vault-door__ridges"></div>
-        <div class="vault-door__hinge vault-door__hinge--l"></div>
-        <div class="vault-door__hinge vault-door__hinge--r"></div>
-      </div>
-      <div class="vault-door__leaf">
-        <div class="vault-door__seal">
-          <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-            <circle cx="22" cy="22" r="20" stroke="url(#vaultSealGrad)" stroke-width="2.5" fill="none"/>
-            <path d="M16 22c0-3.3 2.7-6 6-6s6 2.7 6 6v2h1.5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 14.5 30.5v-5A1.5 1.5 0 0 1 16 24v-2z" fill="url(#vaultSealGrad)"/>
-            <defs>
-              <linearGradient id="vaultSealGrad" x1="8" y1="8" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#9a7410"/><stop offset="0.35" stop-color="#e8c84a"/><stop offset="0.55" stop-color="#d4a017"/><stop offset="1" stop-color="#7a5a0e"/>
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-      </div>
-    </div>
-    <div class="vault-splash__reveal">
-      <span class="vault-splash__halo" aria-hidden="true"></span><img src="icons/halo-mark.svg" alt="" class="vault-splash__mark" width="88" height="88">
-      <h1 class="vault-splash__title vault-display-title">VaultCap</h1>
-      <p class="vault-splash__tagline">Everything you own. Encrypted.</p>
+<div id="splashScreen" aria-hidden="true" class="cap-poster cap-poster--fixed cap-poster--splash">
+    <img class="cap-poster__art" src="assets/welcome.webp" alt="" width="900" height="1440">
+    <div class="cap-poster__copy">
+      <p class="cap-poster__line">VaultCap</p>
+      <p class="cap-poster__sub">Everything you own. Encrypted.</p>
     </div>
   </div>
-  <div class="vault-splash__progress" aria-hidden="true">
-    <div id="splashBar" class="vault-splash__bar"></div>
-  </div>
-</div>
 
 <!-- LOCK -->
 <div id="pgLock" style="display:none">
   <!-- subtle radial glow -->
   <div style="position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 20%,var(--glow),transparent 70%);pointer-events:none;z-index:0"></div>
   <!-- emergency panic button -->
-  <button class="lk-emergency" data-act="typeof PanicLock!=='undefined'&&PanicLock.trigger()" title="Emergency Lock">
+  <button class="lk-emergency" data-act="PanicLock.trigger()" title="Emergency Lock" aria-label="Emergency lock">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2C8.13 2 5 5.13 5 9v3H4c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-8c0-1.1-.9-2-2-2h-1V9c0-3.87-3.13-7-7-7z"/></svg>
   </button>
 
@@ -316,17 +292,7 @@ body.light #splashScreen .vault-splash__tagline{color:rgb(60 60 67/.62)}
 
 <!-- Screen 1: Welcome -->
 <div class="ob-step on" id="ob1">
-<div class="ob-mark" style="margin-bottom:14px"><img src="icons/mark.svg" alt="" class="vc-mark" width="56" height="56"></div>
-<h2 class="ob-title" style="font-size:2.25rem;font-weight:900;letter-spacing:-1.5px;margin-bottom:8px">VaultCap</h2>
-<p class="ob-sub" style="font-size:1rem;margin-bottom:8px;font-weight:600;color:var(--text)">Everything private. Everything yours.</p>
-<p class="ob-sub" style="font-size:0.875rem;margin-bottom:28px;max-width:280px;line-height:1.6">Banks, documents, cards, investments — all encrypted on your device. No account. No cloud. No subscription.</p>
-<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:36px">
-  <span style="background:var(--glass2);border:1px solid var(--border2);border-radius:99px;padding:8px 16px;font-size:0.75rem;font-weight:600;color:var(--text2)"><span data-vc-icon="lock" data-vc-size="12" style="display:inline-flex;align-items:center;justify-content:center"></span> AES-256 encrypted</span>
-  <span style="background:var(--glass2);border:1px solid var(--border2);border-radius:99px;padding:8px 16px;font-size:0.75rem;font-weight:600;color:var(--text2)"><span data-vc-icon="smartphone" data-vc-size="12" style="display:inline-flex;align-items:center;justify-content:center"></span> Works offline</span>
-  <span style="background:var(--glass2);border:1px solid var(--border2);border-radius:99px;padding:8px 16px;font-size:0.75rem;font-weight:600;color:var(--text2)"><span data-vc-icon="globe" data-vc-size="12" style="display:inline-flex;align-items:center;justify-content:center"></span> Any country · any currency</span>
-</div>
-<button class="btn btn-p" data-act="OB.skipToPin()" style="width:100%;max-width:300px;padding:16px;font-size:1rem;font-weight:700;border-radius:16px">Create my vault</button>
-<button data-act="OB.next(1)" style="margin-top:12px;min-height:44px;background:none;border:none;color:var(--text2);font-size:0.875rem;cursor:pointer;touch-action:manipulation">Personalise first — countries &amp; modules →</button>
+<div class="cap-poster cap-poster--page"><img class="cap-poster__art" src="assets/welcome.webp" alt="" width="900" height="1440"><div class="cap-poster__copy"><p class="cap-poster__name">VaultCap</p><h1 class="cap-poster__line">Everything you own, locked in your phone.</h1><p class="cap-poster__sub">Banks, cards, documents and family papers, encrypted on this device. No account. No cloud. No subscription.</p><button type="button" class="cap-poster__go" data-act="OB.skipToPin()">Create my vault</button><button type="button" class="cap-poster__alt" data-act="OB.next(1)">Personalise first</button></div></div>
 </div>
 
 <!-- Screen 2: User Type -->

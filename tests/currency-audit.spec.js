@@ -17,7 +17,7 @@ test.describe('VaultCap currency engine', () => {
       });
       const nw = CurrencyEngine.computeNetWorthPKR();
       out.nwOk = Math.abs(
-        nw.bankPKR + nw.invPKR + nw.asPKR + nw.cashPKR + nw.bcPKR + nw.bondsPKR - nw.debtPKR - nw.nwPKR
+        nw.bankPKR + nw.invPKR + nw.asPKR + nw.cashPKR + nw.bcPKR + nw.bondsPKR + nw.lentPKR - nw.debtPKR - nw.nwPKR
       ) < 1;
 
       const cashPKR = (S.cash || []).reduce((a, c) => a + CurrencyEngine.toBase(c.amount || 0, c.currency), 0);

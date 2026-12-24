@@ -47,12 +47,9 @@ const Onboarding = {
     let content = '';
 
     if (this._step === 0) {
-      content = `
-        <div style="font-size:2.5rem;margin-bottom:16px">${typeof VC!=='undefined'?VC.icon('vault',40):''}</div>
-        <div style="font-size:1.5rem;font-weight:800;color:var(--text);margin-bottom:8px;text-align:center">Welcome to VaultCap</div>
-        <div style="font-size:0.875rem;color:var(--text3);text-align:center;line-height:1.7;max-width:320px;margin-bottom:32px">Your private financial vault. Takes 30 seconds to personalise.</div>
-        <button type="button" data-act="Onboarding._next()" class="btn btn-p" style="width:100%;max-width:320px;padding:16px;font-size:0.9375rem;font-weight:700">Get Started →</button>
-        <button type="button" data-act="Onboarding._skip()" style="margin-top:14px;background:none;border:none;color:var(--text3);font-size:0.8125rem;cursor:pointer;touch-action:manipulation">Skip for now</button>`;
+      overlay.innerHTML = `<div class="cap-poster cap-poster--page"><img class="cap-poster__art" src="assets/welcome.webp" alt="" width="900" height="1440"><div class="cap-poster__copy"><p class="cap-poster__name">VaultCap</p><h1 class="cap-poster__line">Everything you own, locked in your phone.</h1><p class="cap-poster__sub">Accounts, documents and family papers in one encrypted place. Setting up takes 30 seconds.</p><button type="button" class="cap-poster__go" data-act="Onboarding._next()">Set up my vault</button><button type="button" class="cap-poster__alt" data-act="Onboarding._skip()">Skip for now</button></div></div>`;
+      document.body.appendChild(overlay);
+      return;
     } else if (this._step === 1) {
       content = `
         <div class="vc-ix-79">Where do you primarily live?</div>

@@ -77,6 +77,13 @@ const CurrencyEngine = (() => {
     return cur + ' ' + Math.round(amount || 0).toLocaleString();
   }
 
+  /** What is still owed on a loan after part payments; nothing once settled. */
+  function loanRemaining(l) {
+    if (!l || l.status === 'Settled') return 0;
+    const paid = (l.payments || []).reduce((a, p) => a + (parseFloat(p.amount) || 0), 0);
+    return Math.max(0, (parseFloat(l.amount) || 0) - paid);
+  }
+
   function sumToBase(items, amountKey, currencyKey) {
     amountKey = amountKey || 'amount';
     currencyKey = currencyKey || 'currency';
@@ -87,16 +94,8 @@ const CurrencyEngine = (() => {
 
   function _assetValuePKR(x, toB) {
     if ((x.assetType === 'precious_metals' || x.assetType === 'precious') && x.weight && typeof RatesEngine !== 'undefined') {
-      let gr = x.weight || 0;
-      const un = x.unit || x.weightUnit || 'g';
-      if (un === 'tola') gr *= 11.6638;
-      else if (un === 'oz' || un === 'troy oz') gr *= 31.1035;
-      else if (un === 'kg') gr *= 1000;
-      const m = (x.metal || x.metalType || 'gold').toLowerCase();
-      const ppg = m === 'silver'
-        ? RatesEngine.silverInCurrency('PKR', 'gram')
-        : RatesEngine.goldInCurrency('PKR', 'gram');
-      return gr * ppg;
+      const worth = RatesEngine.metalValue(x, 'PKR');
+      if (worth !== null) return worth;
     }
     return toB(x.currentValue || 0, x.currency);
   }
@@ -124,18 +123,22 @@ const CurrencyEngine = (() => {
     const asPKR = filterByOwner(S.assets).reduce((a, x) => a + _assetValuePKR(x, toB), 0);
     const cashPKR = filterByOwner(S.cash).reduce((a, c) => a + toB(c.amount || 0, c.currency), 0);
     const bankPKR = filterByOwner(S.banks).reduce((a, b) => a + toB(b.balance || 0, b.currency), 0);
-    const debtPKR = filterByOwner(S.loans)
-      .filter(l => l.type === 'borrowed' && l.status !== 'Settled')
-      .reduce((a, l) => a + toB(l.amount || 0, l.currency), 0);
+    const bcOwedPKR = typeof BCModule !== 'undefined' && BCModule.getOwedAmount ? BCModule.getOwedAmount('PKR') : 0;
+    const debtPKR = bcOwedPKR + filterByOwner(S.loans)
+      .filter(l => l.type === 'borrowed')
+      .reduce((a, l) => a + toB(loanRemaining(l), l.currency), 0);
+    const lentPKR = filterByOwner(S.loans)
+      .filter(l => l.type === 'lent')
+      .reduce((a, l) => a + toB(loanRemaining(l), l.currency), 0);
     const bcPKR = typeof BCModule !== 'undefined' ? BCModule.getZakatableAmount('PKR') : 0;
     const bondsPKR = typeof BondsModule !== 'undefined' ? BondsModule.getZakatableAmount('PKR') : 0;
-    const nwPKR = bankPKR + invPKR + asPKR + cashPKR + bcPKR + bondsPKR - debtPKR;
+    const nwPKR = bankPKR + invPKR + asPKR + cashPKR + bcPKR + bondsPKR + lentPKR - debtPKR;
 
-    return { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, debtPKR, nwPKR };
+    return { bankPKR, invPKR, asPKR, cashPKR, bcPKR, bondsPKR, lentPKR, debtPKR, nwPKR };
   }
 
   return {
-    convert, toBase, fromBase, displayCurrency, fmt, fmtOwn, sumToBase, computeNetWorthPKR,
+    convert, toBase, fromBase, displayCurrency, fmt, fmtOwn, sumToBase, loanRemaining, computeNetWorthPKR,
   };
 })();
 
