@@ -1,3 +1,7 @@
+## [5.5.3] — 2026-12-24
+
+- Saving the app for offline use now survives a weak connection: each file gets three tries. One dropped request used to cancel it until the next visit.
+
 ## [5.5.2] — 2026-12-24 · One object per app
 
 - Light theme: the safe dial now stands on a light page. Before, the net worth and your name were dark text on a dark picture.

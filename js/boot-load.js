@@ -1,7 +1,7 @@
 'use strict';
 /* Yield for first paint, then storage → boot (~smaller) → shell — off LCP path. */
 (function () {
-  var v = (window.APP_VERSION || window.VER || '5.5.2');
+  var v = (window.APP_VERSION || window.VER || '5.5.3');
   function inject(src, next) {
     var s = document.createElement('script');
     s.src = src;

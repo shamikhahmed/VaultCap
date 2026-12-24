@@ -5,7 +5,7 @@
 
 ![A steel and brass safe dial](assets/pitch/object.webp)
 
-**Version:** 5.5.2 · [Open VaultCap](https://shamikhahmed.github.io/VaultCap/) · [Presentation](https://shamikhahmed.github.io/VaultCap/pitch.html) · [Example days](https://shamikhahmed.github.io/apps/vaultcap/)
+**Version:** 5.5.3 · [Open VaultCap](https://shamikhahmed.github.io/VaultCap/) · [Presentation](https://shamikhahmed.github.io/VaultCap/pitch.html) · [Example days](https://shamikhahmed.github.io/apps/vaultcap/)
 
 <p><img src="assets/pitch/1.webp" alt="One honest total." width="200"> <img src="assets/pitch/2.webp" alt="One honest total." width="200"> <img src="assets/pitch/3.webp" alt="Papers that warn you first." width="200"> <img src="assets/pitch/4.webp" alt="Papers that warn you first." width="200"></p>
 
@@ -107,7 +107,7 @@ VaultCap/
 └── sw-v51.js               # Service worker (offline PWA · vaultcap-v113)
 ```
 
-**Stack:** Vanilla JS · Web Crypto API · IndexedDB · Tesseract.js · **100% free · v5.5.2** · no account
+**Stack:** Vanilla JS · Web Crypto API · IndexedDB · Tesseract.js · **100% free · v5.5.3** · no account
 
 **Motion:** Cap kit `--cap-dur-*` / `--cap-ease*` (splash, Halo, page entrances). Respects `prefers-reduced-motion`. No pin-scrub in the product UI.
 

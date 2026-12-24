@@ -1,4 +1,4 @@
-const CACHE = 'vaultcap-v124';
+const CACHE = 'vaultcap-v125';
 // widget-data.json is local/gitignored — never precache it (addAll would fail install).
 const ASSETS = [
   './',
@@ -93,16 +93,21 @@ function matchIgnoreSearch(request) {
   return caches.match(request, { ignoreSearch: true });
 }
 
+// Every file gets three tries, a little apart, so one dropped request on a weak connection does not cost offline use.
+async function saveAll(cache, urls) {
+  let left = urls;
+  for (let n = 0; left.length && n < 3; n += 1) {
+    if (n) await new Promise((done) => setTimeout(done, n * 1500));
+    const tried = await Promise.allSettled(left.map((u) => cache.add(u)));
+    left = left.filter((_, i) => tried[i].status === 'rejected');
+  }
+  if (left.length) console.warn('Not saved for offline use:', left.join(', '));
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE).then((c) =>
-      Promise.all(
-        ASSETS.map((url) =>
-          c.add(url).catch((err) => {
-            console.warn('[VaultCap SW] precache skip', url, err && err.message);
-          })
-        )
-      )
+      saveAll(c, ASSETS)
     )
     // No skipWaiting/clients.claim: a new worker waits for the next cold launch instead of swapping a running app.
   );
