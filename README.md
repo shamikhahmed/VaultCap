@@ -176,7 +176,7 @@ npm run serve       # http://127.0.0.1:8765
 ## About
 
 **Shamikh Ahmed**
-Director, NEWS Logistics · Founder, TheSolution360
+Founder, Capricorn Systems
 MSc Logistics & Operations Management, Cardiff University
 MSc Accounting & Finance, BPP University London
 Karachi, Pakistan
